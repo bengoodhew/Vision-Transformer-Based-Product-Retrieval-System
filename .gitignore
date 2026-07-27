@@ -5,6 +5,10 @@ datasets/
 *.pt
 *.pth
 
+# Temporary experiment configs
+TempTest/
+tempTest/
+
 # Virtual environments
 venv/
 .venv/
