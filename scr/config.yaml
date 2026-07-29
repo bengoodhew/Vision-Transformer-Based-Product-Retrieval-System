@@ -20,7 +20,7 @@ hiddenShape : 512
 embeddingDim : 256
 
 ## Experiment config
-experimentName : "augmentationTestOne-overfitFromStart?"
+experimentName : "augmentationTestTwo-moderate"
 
 valOnly : False
 

@@ -6,7 +6,7 @@ from torch import device as getDevice
 from torch.utils.data import DataLoader
 
 from data import loadData, loadPhoneData
-from data.ImageDataset import ImageDataset, PKSampler
+from data.ImageDataset import ImageDataset, PKSampler, Augmenter
 
 from models.vitEncoder import vitEncoder
 from models.moCoQueue import moCoQueue
@@ -65,8 +65,8 @@ def main():
     random.seed(config["seed"]) 
     manual_seed(config["seed"])
 
-
-    fullDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small")
+    trainAugmentation = Augmenter("moderate")
+    fullDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation)
     
     trainSampler = PKSampler(labelToImage["train"], p = config["trainP"], k = config["trainK"])
     trainLoader = DataLoader(fullDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
@@ -78,8 +78,8 @@ def main():
 
     imageToLabel, labelToImage, labelToItemId = loadPhoneData.getMappings()
 
-    
-    phoneDataset = ImageDataset(imageToLabel, "datasets/phone-dataset")
+    valAugmentation = Augmenter(None)
+    phoneDataset = ImageDataset(imageToLabel, "datasets/phone-dataset", valAugmentation)
     
     validationSampler = PKSampler(labelToImage, p = config["valP"], k = config["valK"])
     validationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
