@@ -14,11 +14,11 @@ class ImageDataset(Dataset):
         Images are loaded from disk, resized, augmented and normalised
         using ImageNet statistics to match the pretrained ViT backbone.
     """
-    def __init__(self, imageToItem):
+    def __init__(self, imageToItem, datasetFile):
         super().__init__()
 
         root = Path(__file__).resolve().parents[2]
-        self.rootFilePath = root / "datasets/abo-dataset/abo-images-small/images/small"
+        self.rootFilePath = root / datasetFile
         
         self.images = list(imageToItem.keys())
         self.labels = list(imageToItem.values())
@@ -91,7 +91,7 @@ class PKSampler(Sampler):
                 # Avoid requesting more images than available for smaller classes with dynamic k masking.
                 kUsed = np.minimum(self.k, len(self.indexMappings[cla]))
                 selectedIdxs = random.sample(self.indexMappings[cla], kUsed)
-                
+
                 batch.extend(selectedIdxs)
             random.shuffle(batch)
             yield batch

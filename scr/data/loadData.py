@@ -130,7 +130,7 @@ def genImageToItem(root):
             imageToItem[imPath] = itemID
 
 
-            if itemID in itemIdToImage:
+            if itemID in itemIdToImage: ## Maybe redunadatt /// maybe the genItemToImageIdx is redundatnt -- either trhis should be set or just return this instead opf full gen later
                 itemIdToImage[itemID].append(imPath)
             else:
                 itemIdToImage[itemID] = [imPath]

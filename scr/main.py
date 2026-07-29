@@ -5,7 +5,7 @@ from torch import cuda, accelerator, optim, manual_seed
 from torch import device as getDevice
 from torch.utils.data import DataLoader
 
-import data.loadData as loadData
+from data import loadData, loadPhoneData
 from data.ImageDataset import ImageDataset, PKSampler
 
 from models.vitEncoder import vitEncoder
@@ -58,6 +58,7 @@ def main():
                                                        labelToImageFile = "labelToImageIdx.json",
                                                        labelToItemFile = "labelToItem.json", load=config["loadMaps"],
                                                        save = config["saveMaps"], splits = config["splits"])
+
     
 
     # Maintain load vs gernarte consistency
@@ -65,15 +66,23 @@ def main():
     manual_seed(config["seed"])
 
 
-    fullDataset = ImageDataset(imageToLabel)
+    fullDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small")
     
     trainSampler = PKSampler(labelToImage["train"], p = config["trainP"], k = config["trainK"])
     trainLoader = DataLoader(fullDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
     
-    validationSampler = PKSampler(labelToImage["validation"], p = config["valP"], k = config["valK"])
-    validationLoader = DataLoader(fullDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+    # validationSampler = PKSampler(labelToImage["validation"], p = config["valP"], k = config["valK"])
+    # validationLoader = DataLoader(fullDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
 
 
+
+    imageToLabel, labelToImage, labelToItemId = loadPhoneData.getMappings()
+
+    
+    phoneDataset = ImageDataset(imageToLabel, "datasets/phone-dataset")
+    
+    validationSampler = PKSampler(labelToImage, p = config["valP"], k = config["valK"])
+    validationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
 
     # -------------------------
     # Model setup
@@ -115,7 +124,7 @@ def main():
 
 
     
-    trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validationLoader, config["useAMP"], log, device, config["epochs"])
+    trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validationLoader, config["useAMP"], log, device, config["epochs"], config["valOnly"])
 
 
 

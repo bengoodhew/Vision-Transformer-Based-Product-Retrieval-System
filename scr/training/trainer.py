@@ -1,7 +1,7 @@
 import time
 import torch
 
-def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validationLoader, useAMP, log, device, epochs):
+def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validationLoader, useAMP, log, device, epochs, valOnly):
     """
     Training loop.
 
@@ -15,28 +15,29 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
 
     start = time.time()
     for epoch in range(epochs):
-        # -------------------------
-        #          Training
-        # -------------------------
-        mocoTrainer.train()
-        for i, (x, y) in enumerate(trainLoader):
-            x = x.to(device)
-            y = y.to(device)
+            # -------------------------
+            #          Training
+            # -------------------------
+        if not valOnly:
+            mocoTrainer.train()
+            for i, (x, y) in enumerate(trainLoader):
+                x = x.to(device)
+                y = y.to(device)
 
-            optimizer.zero_grad()
-            with torch.autocast(device_type = device.type, dtype = torch.bfloat16, enabled = useAMP):
-                embeddings, momentumEmbedding, queueEmbeddings, queueLabels = mocoTrainer(x)
-            loss = criterion(embeddings, y, queueEmbeddings, queueLabels)
+                optimizer.zero_grad()
+                with torch.autocast(device_type = device.type, dtype = torch.bfloat16, enabled = useAMP):
+                    embeddings, momentumEmbedding, queueEmbeddings, queueLabels = mocoTrainer(x)
+                loss = criterion(embeddings, y, queueEmbeddings, queueLabels)
 
-            loss.backward()
-            optimizer.step()
+                loss.backward()
+                optimizer.step()
 
-            mocoTrainer.updateQueue(momentumEmbedding, label=y)
-            # Queue and momentum encoder are updated after optimisation. Don't want the mometum and optimisation embedding for same labels.
-            mocoTrainer.updateMomentum()
+                mocoTrainer.updateQueue(momentumEmbedding, label=y)
+                # Queue and momentum encoder are updated after optimisation. Don't want the mometum and optimisation embedding for same labels.
+                mocoTrainer.updateMomentum()
 
-            if log:
-                log.log("trainLoss", loss)
+                if log:
+                    log.log("trainLoss", loss)
 
 
 
@@ -54,7 +55,6 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
 
                     for evaluator in evaluators:
                         evaluator.step(embeddings, y)
-                        
 
         # -------------------------
         #           Logging
@@ -69,6 +69,7 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
             log.endEpoch()
             # log.save(mocoTrainer.state_dict())
             
-            print(f"epoch {epoch} with loss {(log.getLast('trainLoss')):.6f} with eval k=1: {(log.getLast('top1k')):.6f}, k=5: {(log.getLast('top5k')):.6f}, k=10: {(log.getLast('top10k')):.6f} took {time.time()-start:.6f}")
+            # print(f"epoch {epoch} with loss {(log.getLast('trainLoss')):.6f} with eval k=1: {(log.getLast('top1k')):.6f}, k=5: {(log.getLast('top5k')):.6f}, k=10: {(log.getLast('top10k')):.6f} took {time.time()-start:.6f}")
+            print(f"epoch {epoch} with eval k=1: {(log.getLast('top1k')):.6f}, k=5: {(log.getLast('top5k')):.6f}, k=10: {(log.getLast('top10k')):.6f} took {time.time()-start:.6f}")
             start = time.time()
             

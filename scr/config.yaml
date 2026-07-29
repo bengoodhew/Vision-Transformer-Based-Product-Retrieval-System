@@ -6,7 +6,7 @@ splits : [0.7, 0.2, 0.1]
 trainP : 64
 trainK : 2
 
-valP : 64
+valP : 50
 valK : 2
 
 dataLoadWorkers : 12
@@ -20,7 +20,9 @@ hiddenShape : 512
 embeddingDim : 256
 
 ## Experiment config
-experimentName : "TempTest"
+experimentName : "augmentationTestOne-overfitFromStart?"
+
+valOnly : False
 
 epochs : 200
 learningRate : 0.00001

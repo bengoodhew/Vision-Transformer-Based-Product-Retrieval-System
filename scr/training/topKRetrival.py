@@ -51,7 +51,7 @@ class TopKRetrieval():
 
             Similarity calculations are performed in batches to reduce memory usage while comparing against the full evaluation embedding set.
         """
-        embeddingNorm = torch.nn.functional.normalize(self.embeddings, dim=1)
+        embeddingNorm = torch.nn.functional.normalize(self.embeddings, dim=-1)
 
         topIdxs = torch.tensor([], device=self.device, dtype=torch.int32) # Accumulator for all embedding batches.
 
@@ -60,7 +60,7 @@ class TopKRetrieval():
             simMatrix = torch.matmul(embeddingBatch, embeddingNorm.T)
 
 
-            _, batchIdxs = torch.topk(simMatrix, k = self.k + 1, dim=1) ## + 1 to remove self similar.
+            _, batchIdxs = torch.topk(simMatrix, k = self.k + 1, dim=-1) ## + 1 to remove self similar.
             batchIdxs = batchIdxs[:, 1:] # Remove the self similar from retrieval results.
 
             topIdxs = torch.cat((topIdxs, batchIdxs))
@@ -68,7 +68,7 @@ class TopKRetrieval():
         retrievedLabels = self.labels[topIdxs]
         labels = self.labels.unsqueeze(1)
 
-        score = (retrievedLabels == labels).any(dim=1).float().mean()
+        score = (retrievedLabels == labels).any(dim=-1).float().mean()
 
         self.initBuffers()
         
