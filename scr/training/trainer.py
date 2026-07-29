@@ -67,9 +67,11 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
                 log.logFullEpochStep(valName, valScore)
 
             log.endEpoch()
-            # log.save(mocoTrainer.state_dict())
             
-            # print(f"epoch {epoch} with loss {(log.getLast('trainLoss')):.6f} with eval k=1: {(log.getLast('top1k')):.6f}, k=5: {(log.getLast('top5k')):.6f}, k=10: {(log.getLast('top10k')):.6f} took {time.time()-start:.6f}")
-            print(f"epoch {epoch} with eval k=1: {(log.getLast('top1k')):.6f}, k=5: {(log.getLast('top5k')):.6f}, k=10: {(log.getLast('top10k')):.6f} took {time.time()-start:.6f}")
+            if valOnly:
+                print(f"epoch {epoch} with eval k=1: {(log.getLast('top1k')):.6f}, k=5: {(log.getLast('top5k')):.6f}, k=10: {(log.getLast('top10k')):.6f} took {time.time()-start:.6f}")
+            else:
+                log.save(mocoTrainer.state_dict())
+                print(f"epoch {epoch} with loss {(log.getLast('trainLoss')):.6f} with eval k=1: {(log.getLast('top1k')):.6f}, k=5: {(log.getLast('top5k')):.6f}, k=10: {(log.getLast('top10k')):.6f} took {time.time()-start:.6f}")
             start = time.time()
             
