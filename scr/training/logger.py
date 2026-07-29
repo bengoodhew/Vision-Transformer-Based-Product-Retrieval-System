@@ -97,7 +97,7 @@ class logger:
                 self.fullLog[name] = []
 
             if vals.dim() == 0: ## Catch dataset wide calculation -- single number
-                self.fullLog[name].append(vals.cpu().numpy())
+                self.fullLog[name].append(vals.item())
 
             else: ## Catch accumulated tensors -- per batch
                 self.fullLog[name].append(float(np.mean(vals.cpu().numpy())))
