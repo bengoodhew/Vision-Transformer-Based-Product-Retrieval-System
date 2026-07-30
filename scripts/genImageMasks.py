@@ -10,12 +10,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT / "src/data"))
-from ImageDataset import ImageDataset
 import loadData
 
 from sam2.build_sam import build_sam2
 from sam2.automatic_mask_generator import SAM2AutomaticMaskGenerator
-# from src.data.ImageDataset import ImageDataset
 
 def scoreMask(m):
     seg = m["segmentation"]
@@ -44,29 +42,30 @@ def invertCheck(m):
 
 def genoarateMask(paths, saveFolder, device):
     count = 0
+
     sam2_checkpoint = "../sam2/checkpoints/sam2.1_hiera_small.pt"
     model_cfg = "configs/sam2.1/sam2.1_hiera_s.yaml"
-    for path in paths:
-        
 
+    sam2 = build_sam2(model_cfg, sam2_checkpoint, device=device, apply_postprocessing=False)
+    mask_generator = SAM2AutomaticMaskGenerator(sam2, points_per_side=16, pred_iou_thresh=0.97)
+    
+    start = time.time()
+    for path in paths:
         image = cv2.imread(path)
         image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
-        sam2 = build_sam2(model_cfg, sam2_checkpoint, device=device, apply_postprocessing=False)
-
-        mask_generator = SAM2AutomaticMaskGenerator(sam2)
-
-        masks = mask_generator.generate(image)
-
+        with torch.inference_mode():
+            masks = mask_generator.generate(image)
 
         if len(masks) == 0:
             continue
 
-        best = max(masks, key=scoreMask)
-        if best["predicted_iou"] < 0.97:
-            continue
 
+
+        best = max(masks, key=scoreMask)
         invert = invertCheck(best)
+
+
 
         area = best["area"]/(image.shape[0] * image.shape[1])
         if area < 0.09 or area > 0.99:
@@ -86,27 +85,38 @@ def genoarateMask(paths, saveFolder, device):
         cv2.imwrite(filename = savePath, img=mask)
 
 
+    
+        # result = cv2.bitwise_and(image, image, mask = mask)
+        # result = cv2.hconcat([image, result])
+        # result = cv2.cvtColor(result, cv2.COLOR_RGB2BGR)
+        # cv2.imwrite(filename = saveFolder / path.name, img=result)
+
+
         count +=1
+    print(time.time() - start)
     print(count)
 
 
 
 def main():
     sample = 10
+    
 
     baseFolder = ROOT / "datasets/abo-dataset/abo-images-small/images"
 
     imageFolder = baseFolder / "small"
+    metaDataFile = baseFolder / "metadata/images.csv"
 
     outputFolder = ROOT / "datasets/derivatives/masks"
+    # outputFolder = ROOT / "exampleImages"
     outputFolder.mkdir(parents=True, exist_ok=True)
 
 
     random.seed(0)
     imageToLabel, _, _ = loadData.getMappings(imageToLabelFile = "imageToLabel.json", 
                                                            labelToImageFile = "labelToImageIdx.json",
-                                                           labelToItemFile = "labelToItem.json", load=False,
-                                                           save = True, splits = (0.7,0.2,0.1))
+                                                           labelToItemFile = "labelToItem.json", load=True,
+                                                           save = False, splits = (0.7,0.2,0.1))
     
     imagePaths = list(imageToLabel.keys())
 
@@ -121,17 +131,20 @@ def main():
 
 
 
-
+    
     if torch.accelerator.is_available():
             device = torch.device(torch.cuda.current_device())
+            torch.autocast("cuda", dtype=torch.bfloat16).__enter__()
+            if torch.cuda.get_device_properties(0).major >= 8:
+                torch.backends.cuda.matmul.allow_tf32 = True
+                torch.backends.cudnn.allow_tf32 = True
             print("Using", torch.cuda.get_device_name(device))
     else:
         device = torch.device("cpu")
         print("Using CPU")
 
+
     genoarateMask(fullPaths, outputFolder, device)
-
-
 
 if __name__ == "__main__":
     main()
