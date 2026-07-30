@@ -41,6 +41,8 @@ def invertCheck(m):
     return False
 
 def genoarateMask(paths, saveFolder, device):
+    start = time.time()
+    lastI = 0
     count = 0
 
     sam2_checkpoint = "../sam2/checkpoints/sam2.1_hiera_small.pt"
@@ -50,12 +52,13 @@ def genoarateMask(paths, saveFolder, device):
     mask_generator = SAM2AutomaticMaskGenerator(sam2, points_per_side=16, pred_iou_thresh=0.97)
     
     start = time.time()
-    for path in paths:
+    for i, path in enumerate(paths):
         image = cv2.imread(path)
         image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
         with torch.inference_mode():
-            masks = mask_generator.generate(image)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                masks = mask_generator.generate(image)
 
         if len(masks) == 0:
             continue
@@ -83,6 +86,14 @@ def genoarateMask(paths, saveFolder, device):
         savePath = str(savePath)[:-3]+"png"
 
         cv2.imwrite(filename = savePath, img=mask)
+        if count % 100 == 0 and count != 0:
+            end = time.time()
+            numLeft = (len(paths) - i)
+            iterval = end - start
+            sampleInterval = i - lastI
+            lastI = i
+            print(i, "currently kept:",count, "last",sampleInterval,"paths took:", iterval, "samples left:", numLeft, "est time left:", ((numLeft/sampleInterval) * iterval))
+            start = end
 
 
     
@@ -100,7 +111,6 @@ def genoarateMask(paths, saveFolder, device):
 
 def main():
     sample = 10
-    
 
     baseFolder = ROOT / "datasets/abo-dataset/abo-images-small/images"
 
@@ -120,9 +130,9 @@ def main():
     
     imagePaths = list(imageToLabel.keys())
 
-    idx = len(imagePaths)
-    choosenPaths = random.choices(imagePaths, k=sample)
-
+    # idx = len(imagePaths)
+    # choosenPaths = random.choices(imagePaths, k=sample)
+    choosenPaths = imagePaths
 
     fullPaths = []
     for path in choosenPaths:
@@ -134,7 +144,6 @@ def main():
     
     if torch.accelerator.is_available():
             device = torch.device(torch.cuda.current_device())
-            torch.autocast("cuda", dtype=torch.bfloat16).__enter__()
             if torch.cuda.get_device_properties(0).major >= 8:
                 torch.backends.cuda.matmul.allow_tf32 = True
                 torch.backends.cudnn.allow_tf32 = True
