@@ -3,8 +3,7 @@ import random
 from pathlib import Path
 from torch.utils.data import Dataset, Sampler
 from torchvision.io import decode_image, ImageReadMode
-from torchvision.transforms import ColorJitter, GaussianBlur, RandomErasing
-from torch.nn.functional import interpolate
+import torchvision.transforms  as v2
 import torch
 
 
@@ -90,61 +89,27 @@ class PKSampler(Sampler):
 class Augmenter:
     def __init__(self, type = None):
         # ImageNet normalisation values used for pretrained ViT.
-        self.means = torch.tensor([0.485, 0.456, 0.406]).view(3,1,1)
-        self.stds = torch.tensor([0.299, 0.224, 0.225]).view(3,1,1)
+        self.mean = torch.tensor([0.485, 0.456, 0.406]).view(3,1,1)
+        self.std = torch.tensor([0.299, 0.224, 0.225]).view(3,1,1)
 
-        if type == "moderate":
-            self.augmentationStrat = self.train
-            self.jit = ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1)
-            self.blur = GaussianBlur(kernel_size = 5, sigma = (0.1, 1))
-            self.randErase = RandomErasing(p=0.3, scale=(0.02, 0.2))
-
-        elif type == "agressive":
-            self.augmentationStrat = self.train
-            self.jit = ColorJitter(brightness = 0.8, contrast = 0.8, saturation = 0.8, hue = 0.2)
-            self.blur = GaussianBlur(kernel_size = 7, sigma = (0.5, 2))
-            self.randErase = RandomErasing(p=0.6, scale=(0.02, 0.4))
+        if type == "train":
+            self.transforms = v2.Compose([
+                v2.RandomResizedCrop(size=(224, 224)),
+                v2.RandomHorizontalFlip(p=0.5),
+                v2.ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1),
+                v2.GaussianBlur(kernel_size = 5, sigma = (0.1, 1)),
+                v2.RandomErasing(p=0.3, scale=(0.02, 0.2)),
+                v2.Normalize(mean=self.mean, std=self.std)])
 
 
         else:
-            self.augmentationStrat = self.base
+            self.transforms = v2.Compose([
+                v2.Resize(size=(256)),
+                v2.CenterCrop(size=(224, 224)),
+                v2.Normalize(mean=self.mean, std=self.std)])
     
 
     def apply(self, image):
-        image = self.augmentationStrat(image)
-        return self.normalise(image)
-
-    def normalise(self, image):
-        return (image - self.means) / self.stds
-
-
-    def base(self, image):
-        image = image.unsqueeze(0)
-        image = interpolate(image, size = (256, 256), mode = "bilinear", align_corners=False)
-        image = image.squeeze(0)
-
-        top = random.randint(0, 256 - 224)
-        left = random.randint(0, 256 - 224)
-        image = image[:, top:top+224, left:left+224]
-
-        return image
-
-
-    def train(self, image):
-        image = self.base(image)
-
-        if random.randint(0, 1):
-            image = torch.flip(image, dims=[2])
-        
-        if random.randint(0, 1):
-            image = torch.flip(image, dims=[1])
-
-        image = self.jit(image)
-        image = self.blur(image)
-        image = self.randErase(image)
-
-
-
-        return image
+        return self.transforms(image)
 
         

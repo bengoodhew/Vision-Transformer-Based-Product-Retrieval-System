@@ -55,7 +55,7 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
 
                     for evaluator in evaluators:
                         evaluator.step(embeddings, y)
-
+                
         # -------------------------
         #           Logging
         # -------------------------

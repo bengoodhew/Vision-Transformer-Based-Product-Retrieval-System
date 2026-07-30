@@ -20,11 +20,11 @@ hiddenShape : 512
 embeddingDim : 256
 
 ## Experiment config
-experimentName : "augmentationTestTwo-moderate"
+experimentName : "tempTest"
 
-valOnly : False
+valOnly : True
 
-epochs : 200
+epochs : 1
 learningRate : 0.00001
 temperature : 0.07
 momentum : 0.99

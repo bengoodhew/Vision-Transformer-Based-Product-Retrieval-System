@@ -65,7 +65,7 @@ def main():
     random.seed(config["seed"]) 
     manual_seed(config["seed"])
 
-    trainAugmentation = Augmenter("moderate")
+    trainAugmentation = Augmenter("train")
     fullDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation)
     
     trainSampler = PKSampler(labelToImage["train"], p = config["trainP"], k = config["trainK"])
