@@ -46,7 +46,6 @@ def main():
     else:
         device = getDevice("cpu")
         print("Using CPU")
-    device = getDevice(device)
     
 
 

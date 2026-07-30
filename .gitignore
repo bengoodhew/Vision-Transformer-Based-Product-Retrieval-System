@@ -1,6 +1,9 @@
 # Datasets
 datasets/
 
+# sam2 cache
+sam2/
+
 # Model Checkpoints
 *.pt
 *.pth

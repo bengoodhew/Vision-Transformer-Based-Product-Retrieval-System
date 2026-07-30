@@ -1,0 +1,137 @@
+import torch
+import numpy as np
+from PIL import Image
+import cv2
+from pathlib import Path
+import pandas as pd
+import random
+import time
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.append(str(ROOT / "src/data"))
+from ImageDataset import ImageDataset
+import loadData
+
+from sam2.build_sam import build_sam2
+from sam2.automatic_mask_generator import SAM2AutomaticMaskGenerator
+# from src.data.ImageDataset import ImageDataset
+
+def scoreMask(m):
+    seg = m["segmentation"]
+
+    border = np.concatenate([seg[0,:], seg[-1,:], seg[:, 0], seg[:, -1]])
+    touchBoarder = border.mean()
+    if touchBoarder > 0.15:
+        seg = ~seg
+
+    area = seg.mean()
+    
+
+    score = (m["predicted_iou"]
+             * m["stability_score"]
+             * min(area / 0.5, 1))
+
+    return score
+
+def invertCheck(m):
+    seg = m["segmentation"]
+    border = np.concatenate([seg[0,:], seg[-1,:], seg[:, 0], seg[:, -1]])
+    touchBoarder = border.mean()
+    if touchBoarder > 0.15:
+        return True
+    return False
+
+def genoarateMask(paths, saveFolder, device):
+    count = 0
+    sam2_checkpoint = "../sam2/checkpoints/sam2.1_hiera_small.pt"
+    model_cfg = "configs/sam2.1/sam2.1_hiera_s.yaml"
+    for path in paths:
+        
+
+        image = cv2.imread(path)
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+        sam2 = build_sam2(model_cfg, sam2_checkpoint, device=device, apply_postprocessing=False)
+
+        mask_generator = SAM2AutomaticMaskGenerator(sam2)
+
+        masks = mask_generator.generate(image)
+
+
+        if len(masks) == 0:
+            continue
+
+        best = max(masks, key=scoreMask)
+        if best["predicted_iou"] < 0.97:
+            continue
+
+        invert = invertCheck(best)
+
+        area = best["area"]/(image.shape[0] * image.shape[1])
+        if area < 0.09 or area > 0.99:
+            continue
+
+        if invert:
+            mask = np.where(best["segmentation"], 0, 255).astype(np.uint8)
+        else:
+            mask = np.where(best["segmentation"], 255, 0).astype(np.uint8)
+
+        
+        thisFolder = saveFolder / path.parent.name
+        thisFolder.mkdir(exist_ok=True)
+        savePath = thisFolder / path.name
+        savePath = str(savePath)[:-3]+"png"
+
+        cv2.imwrite(filename = savePath, img=mask)
+
+
+        count +=1
+    print(count)
+
+
+
+def main():
+    sample = 10
+
+    baseFolder = ROOT / "datasets/abo-dataset/abo-images-small/images"
+
+    imageFolder = baseFolder / "small"
+
+    outputFolder = ROOT / "datasets/derivatives/masks"
+    outputFolder.mkdir(parents=True, exist_ok=True)
+
+
+    random.seed(0)
+    imageToLabel, _, _ = loadData.getMappings(imageToLabelFile = "imageToLabel.json", 
+                                                           labelToImageFile = "labelToImageIdx.json",
+                                                           labelToItemFile = "labelToItem.json", load=False,
+                                                           save = True, splits = (0.7,0.2,0.1))
+    
+    imagePaths = list(imageToLabel.keys())
+
+    idx = len(imagePaths)
+    choosenPaths = random.choices(imagePaths, k=sample)
+
+
+    fullPaths = []
+    for path in choosenPaths:
+        fullPaths.append(imageFolder/path)
+
+
+
+
+
+    if torch.accelerator.is_available():
+            device = torch.device(torch.cuda.current_device())
+            print("Using", torch.cuda.get_device_name(device))
+    else:
+        device = torch.device("cpu")
+        print("Using CPU")
+
+    genoarateMask(fullPaths, outputFolder, device)
+
+
+
+if __name__ == "__main__":
+    main()
