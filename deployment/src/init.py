@@ -13,10 +13,12 @@ from vitEncoder import vitEncoder
 
 
 
-def initialise(configName, checkpointName, datasetName):
+def initialise(configName, checkpointName, embeddingDatasetName, metaDataName):
     model = initialiseModel(configName, checkpointName)
-    embeddings, itemIdMappings = loadDataset(datasetName)
+    embeddings, itemIdMappings = loadEmbeddingDataset(embeddingDatasetName)
+    metadata = loadMetadata(metaDataName)
 
+    
     ##Gpu accelerator
     if torch.accelerator.is_available():
         device = torch.device(torch.cuda.current_device())
@@ -26,9 +28,10 @@ def initialise(configName, checkpointName, datasetName):
         print("Using CPU")
 
     model.to(device)
-    embeddings.to(device)
+    embeddings = embeddings.to(device)
 
-    return model, embeddings, itemIdMappings
+
+    return model, embeddings, itemIdMappings, metadata, device
 
 
 
@@ -49,12 +52,12 @@ def initialiseModel(configName, checkpointName):
     return model
 
 
-def loadDataset(name):
+def loadEmbeddingDataset(name):
     datasetFolder = ROOT / "deployment/datasets" / name
     embeddingFile = datasetFolder / "embeddings.npy"
     itemIdFile = datasetFolder / "itemIds.csv"
 
-    itemIds = pd.read_csv(itemIdFile)
+    itemIds = pd.read_csv(itemIdFile, header=None)
     itemIds = itemIds.squeeze().tolist()
 
     with open(embeddingFile, "rb") as fp:
@@ -63,3 +66,11 @@ def loadDataset(name):
     embeddings = torch.tensor(embeddings, dtype=torch.float32)
 
     return embeddings, itemIds
+
+
+def loadMetadata(name):
+    metadataFile = ROOT / "deployment/datasets/metadata" / name
+
+    metadata = pd.read_json(metadataFile)
+
+    return metadata

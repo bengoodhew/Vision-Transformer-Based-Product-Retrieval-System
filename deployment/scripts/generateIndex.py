@@ -37,7 +37,7 @@ def genIndexes(modelCheckpoint, modelConfig, training = True, name = "embeddedDa
 
     embeddings, labels = genEmbeddings(encoder, loader, device)
 
-    itemIds = [labelToItemId.get(k) for k in labels.tolist()]
+    itemIds = [labelToItemId.get(k) for k in labels]
     itemIds = pd.DataFrame(itemIds)
     
 
@@ -96,12 +96,13 @@ def genEmbeddings(model, loader, device):
                 embeddings = model(image)
 
             embeddings = torch.nn.functional.normalize(embeddings.float() , dim = -1)
-
+            print(label[0].item())
+            exit()
             fullEmbeddings.append(embeddings)
             fullLabels.append(label)
 
     fullEmbeddings = torch.cat(fullEmbeddings).cpu().numpy()
-    fullLabels = torch.cat(fullLabels).cpu().numpy()
+    fullLabels = torch.cat(fullLabels).cpu().tolist()
 
     return fullEmbeddings, fullLabels
 
