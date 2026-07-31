@@ -10,12 +10,15 @@ sys.path.append(str(ROOT / "encoderTraining/src/models"))
 from vitEncoder import vitEncoder
 from moCoQueue import moCoQueue
 
+import generateIndex
+
+
 def formatConfig(configFile, name):
     """
         Turns experiment config into a infrence config
     """
-    with open(configFile, 'r') as f:
-        config = yaml.load(f, Loader=yaml.SafeLoader)
+    with open(configFile, 'r') as fp:
+        config = yaml.load(fp, Loader=yaml.SafeLoader)
 
     newConfig = {"hiddenShape" : config["hiddenShape"], "embeddingDim" : config["embeddingDim"]}
     mocoConfig = {"momentum":config["momentum"], "queueSize":config["queueSize"]}
@@ -25,10 +28,10 @@ def formatConfig(configFile, name):
     newConfigFodler.mkdir(parents=True, exist_ok=True)
     newConfigFile = newConfigFodler / extention
 
-    with open(newConfigFile, 'w') as file:
-        yaml.safe_dump(newConfig, file, default_flow_style=False, sort_keys=False)
+    with open(newConfigFile, 'w') as fp:
+        yaml.safe_dump(newConfig, fp, default_flow_style=False, sort_keys=False)
 
-    return newConfig, mocoConfig
+    return newConfig, mocoConfig, newConfigFile
 
 
 
@@ -51,7 +54,7 @@ def pullModelCheckpoint(checkpointFile, encoderConfig, mocoConfig, name):
     
     torch.save(checkpoint, saveFile)
 
-    return
+    return saveFile
 
 
 def main():
@@ -72,8 +75,10 @@ def main():
         raise ValueError("Must give valid experiment folder with modelBest.pt and config.yaml")
 
 
-    encoderConfig, mocoConfig = formatConfig(configFile=bestModelConfig, name="depConfig")
-    pullModelCheckpoint(bestModelCheckpoint, encoderConfig, mocoConfig, name="depModel")
+    encoderConfig, mocoConfig, newConfigFile = formatConfig(configFile=bestModelConfig, name="depConfig")
+    newCheckpointFile = pullModelCheckpoint(bestModelCheckpoint, encoderConfig, mocoConfig, name="depModel")
+
+    generateIndex.genIndexes(newCheckpointFile, newConfigFile)
 
 if __name__ == "__main__":
     main()

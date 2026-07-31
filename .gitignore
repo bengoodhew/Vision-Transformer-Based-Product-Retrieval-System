@@ -1,6 +1,9 @@
 # Datasets
 datasets/
 
+# Deployed model
+modelSetup/
+
 # Model Checkpoints
 *.pt
 *.pth
