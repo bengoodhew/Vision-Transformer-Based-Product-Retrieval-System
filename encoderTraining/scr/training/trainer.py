@@ -20,6 +20,7 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
         # -------------------------
         mocoTrainer.train()
         for i, (x, y) in enumerate(trainLoader):
+            break
             x = x.to(device)
             y = y.to(device)
 

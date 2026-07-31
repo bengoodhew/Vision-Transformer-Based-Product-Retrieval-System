@@ -51,7 +51,7 @@ def loadRawData(root):
 
     imageLinkFile = datasetPath / "abo-images-small/images/metadata/images.csv"
     listingFilePath = datasetPath / "abo-listings/listings/metadata/"
-    
+
     listings = pd.concat([pd.read_json(file, lines=True) for file in listingFilePath.glob("*.json")], ignore_index=True)
     imagePaths = pd.read_csv(imageLinkFile, usecols=["image_id", "path"], index_col="image_id")
 
