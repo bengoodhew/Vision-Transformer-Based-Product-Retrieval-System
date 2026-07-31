@@ -1,4 +1,6 @@
 import random
+from pathlib import Path
+import sys 
 import yaml
 
 from torch import cuda, accelerator, optim, manual_seed
@@ -8,7 +10,12 @@ from torch.utils.data import DataLoader
 import data.loadData as loadData
 from data.ImageDataset import ImageDataset, PKSampler
 
-from models.vitEncoder import vitEncoder
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "models"))
+
+from vitEncoder import vitEncoder
+
+
 from models.moCoQueue import moCoQueue
 
 

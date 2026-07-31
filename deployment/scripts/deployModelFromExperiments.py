@@ -1,13 +1,79 @@
 from pathlib import Path
-import shutil
+import sys
+import yaml
+import torch
 
-def main():
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "models"))
+sys.path.append(str(ROOT / "encoderTraining/src/models"))
+
+from vitEncoder import vitEncoder
+from moCoQueue import moCoQueue
+
+def formatConfig(configFile, name):
+    """
+        Turns experiment config into a infrence config
+    """
+    with open(configFile, 'r') as f:
+        config = yaml.load(f, Loader=yaml.SafeLoader)
+
+    newConfig = {"hiddenShape" : config["hiddenShape"], "embeddingDim" : config["embeddingDim"]}
+    mocoConfig = {"momentum":config["momentum"], "queueSize":config["queueSize"]}
+
+    extention = name + ".yaml"
+    newConfigFodler = ROOT / "deployment/modelSetup/configs"
+    newConfigFodler.mkdir(parents=True, exist_ok=True)
+    newConfigFile = newConfigFodler / extention
+
+    with open(newConfigFile, 'w') as file:
+        yaml.safe_dump(newConfig, file, default_flow_style=False, sort_keys=False)
+
+    return newConfig, mocoConfig
+
+
+
+def pullModelCheckpoint(checkpointFile, encoderConfig, mocoConfig, name):
+    """
+        Loads the MoCo warpper checkpoints and exctracts the encoder checkpoint
+    """
+    baseModel = vitEncoder(encoderConfig["hiddenShape"], encoderConfig["embeddingDim"])
+    mocoTrainer = moCoQueue(baseModel, mocoConfig["queueSize"], mocoConfig["momentum"])
+
+    loadCheckpoint = torch.load(checkpointFile)
+    mocoTrainer.load_state_dict(loadCheckpoint)
+
+    checkpoint = mocoTrainer.getDepolymentCheckpoint()
+
+    extention = name + ".pt"
+    saveFolder = ROOT / "deployment/modelSetup/checkpoints"
+    saveFolder.mkdir(parents=True, exist_ok=True)
+    saveFile = saveFolder / extention
+    
+    torch.save(checkpoint, saveFile)
+
     return
 
 
+def main():
+    try:
+        modelFolder = sys.argv[1]
+    except IndexError:
+        raise ValueError("Must give experiment folder")
+    
+
+    experimentsFolder = ROOT / "encoderTraining/experiments"
+    modelFolder = experimentsFolder / modelFolder
 
 
+    bestModelCheckpoint = modelFolder / "modelBest.pt"
+    bestModelConfig = modelFolder / "config.yaml"
+    
+    if not bestModelCheckpoint.is_file() or not bestModelConfig.is_file():
+        raise ValueError("Must give valid experiment folder with modelBest.pt and config.yaml")
 
+
+    encoderConfig, mocoConfig = formatConfig(configFile=bestModelConfig, name="depConfig")
+    pullModelCheckpoint(bestModelCheckpoint, encoderConfig, mocoConfig, name="depModel")
 
 if __name__ == "__main__":
     main()

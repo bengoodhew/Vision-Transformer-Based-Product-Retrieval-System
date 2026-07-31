@@ -126,7 +126,6 @@ class moCoQueue(nn.Module):
                 paramM.data = (paramM.data * self.m )+ (paramQ.data * (1 - self.m))
 
         
-        
-
-
+    def getDepolymentCheckpoint(self):
+        return self.encoder.state_dict()
 
