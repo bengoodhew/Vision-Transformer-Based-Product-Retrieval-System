@@ -1,0 +1,65 @@
+from pathlib import Path
+import sys
+
+import yaml
+import torch
+import pandas as pd
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "models"))
+
+from vitEncoder import vitEncoder
+
+
+
+def initialise(configName, checkpointName, datasetName):
+    model = initialiseModel(configName, checkpointName)
+    embeddings, itemIdMappings = loadDataset(datasetName)
+
+    ##Gpu accelerator
+    if torch.accelerator.is_available():
+        device = torch.device(torch.cuda.current_device())
+        print("Using", torch.cuda.get_device_name(device))
+    else:
+        device = torch.device("cpu")
+        print("Using CPU")
+
+    model.to(device)
+    embeddings.to(device)
+
+    return model, embeddings, itemIdMappings
+
+
+
+def initialiseModel(configName, checkpointName):
+    setupFolder = ROOT / "deployment/modelSetup"
+    configFile = setupFolder / "configs" / (configName + ".yaml")
+    checkpointFile = setupFolder / "checkpoints" / (checkpointName + ".pt")
+
+    with open(configFile, "r") as fp:
+        config = yaml.load(fp, Loader=yaml.SafeLoader)
+
+    model = vitEncoder(config["hiddenShape"], config["embeddingDim"])
+
+    checkpoint = torch.load(checkpointFile)
+
+    model.load_state_dict(checkpoint)
+
+    return model
+
+
+def loadDataset(name):
+    datasetFolder = ROOT / "deployment/datasets" / name
+    embeddingFile = datasetFolder / "embeddings.npy"
+    itemIdFile = datasetFolder / "itemIds.csv"
+
+    itemIds = pd.read_csv(itemIdFile)
+    itemIds = itemIds.squeeze().tolist()
+
+    with open(embeddingFile, "rb") as fp:
+        embeddings = np.load(fp)
+
+    embeddings = torch.tensor(embeddings, dtype=torch.float32)
+
+    return embeddings, itemIds
