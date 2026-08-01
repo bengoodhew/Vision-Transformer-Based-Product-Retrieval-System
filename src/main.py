@@ -65,8 +65,9 @@ def main():
     manual_seed(config["seed"])
 
     trainAugmentation = Augmenter("train")
-    fullDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation)
-    
+    fullDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation, withMasks=True)
+
+
     trainSampler = PKSampler(labelToImage["train"], p = config["trainP"], k = config["trainK"])
     trainLoader = DataLoader(fullDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
     

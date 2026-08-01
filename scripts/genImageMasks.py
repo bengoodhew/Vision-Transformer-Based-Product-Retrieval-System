@@ -97,10 +97,7 @@ def genoarateMask(paths, saveFolder, device):
 
 
     
-        # result = cv2.bitwise_and(image, image, mask = mask)
-        # result = cv2.hconcat([image, result])
-        # result = cv2.cvtColor(result, cv2.COLOR_RGB2BGR)
-        # cv2.imwrite(filename = saveFolder / path.name, img=result)
+       
 
 
         count +=1

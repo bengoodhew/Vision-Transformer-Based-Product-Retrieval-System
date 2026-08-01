@@ -48,7 +48,7 @@ class logger:
         folder = root / "experiments" / experimentFolder
         folder.mkdir(parents = True,exist_ok=True) 
 
-        shutil.copy(root / "scr/config.yaml", folder) # Copy config into experiment folder
+        shutil.copy(root / "src/config.yaml", folder) # Copy config into experiment folder
         
         return folder
 

@@ -1,9 +1,12 @@
-import numpy as np
 import random
 from pathlib import Path
+
+import numpy as np
+import cv2
+
 from torch.utils.data import Dataset, Sampler
 from torchvision.io import decode_image, ImageReadMode
-import torchvision.transforms  as v2
+from torchvision.transforms import v2
 import torch
 
 
@@ -13,7 +16,7 @@ class ImageDataset(Dataset):
 
         Images are loaded from disk, resized, and augmented to match the pretrained ViT backbone.
     """
-    def __init__(self, imageToItem, datasetFile, augmetation):
+    def __init__(self, imageToItem, datasetFile, augmetation, withMasks = False):
         super().__init__()
 
         root = Path(__file__).resolve().parents[2]
@@ -23,6 +26,14 @@ class ImageDataset(Dataset):
         self.labels = list(imageToItem.values())
 
         self.augmetation = augmetation
+
+        self.hasMask = None
+        if withMasks:
+            self.maskFilePath = root / "datasets/derivatives/masks"
+            self.hasMask = self.checkMasks()
+            
+            backgroundsPath = root / "datasets/backgrounds/test2017"
+            self.backgrounds = [path for path in backgroundsPath.glob("*.jpg")]
 
 
     def __len__(self):
@@ -34,16 +45,58 @@ class ImageDataset(Dataset):
 
             Images are augmented and cropped to match VIT input size.
         """
-        fullPath = self.rootFilePath / self.images[idx]
+        imagePath = self.images[idx]
+        fullPath = self.rootFilePath / imagePath
 
-        image = decode_image(fullPath, mode = ImageReadMode.RGB).float()/255
+        image = cv2.imread(fullPath)
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+        if self.hasMask is not None:
+            if self.hasMask[imagePath]:
+                maskFullPath = self.maskFilePath / self.changeExtenToPng(imagePath)
+                mask = cv2.imread(maskFullPath, cv2.IMREAD_GRAYSCALE)
+                image = self.applyBackground(image, mask)
+
 
         image = self.augmetation.apply(image)
+        
 
         label = self.labels[idx]
         
         return image, label
 
+    def applyBackground(self, image, mask):
+        backgroundPath = random.choice(self.backgrounds)
+
+        background = cv2.imread(backgroundPath)
+        background = cv2.cvtColor(background, cv2.COLOR_BGR2RGB)
+
+        background = cv2.resize(background, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_LINEAR)
+
+        
+        maskSoft = cv2.GaussianBlur(mask, ksize=(5, 5), sigmaX=0)
+
+        if image.shape != background.shape:
+            print( image.shape[2] , background.shape)
+            print("hit",backgroundPath)
+        background[maskSoft >= 200] = image[maskSoft >= 200]
+
+        return background
+
+    def checkMasks(self):
+        hasMask = {}
+        
+        for image in self.images:
+            if (self.maskFilePath / self.changeExtenToPng(image)).is_file():
+                hasMask[image] = True
+
+            else:
+                hasMask[image] = False
+
+        return hasMask
+
+    def changeExtenToPng(self, path):
+        return (path[:-3] + "png")
 
 
 class PKSampler(Sampler):
@@ -94,6 +147,8 @@ class Augmenter:
 
         if type == "train":
             self.transforms = v2.Compose([
+                v2.ToImage(),
+                v2.ToDtype(torch.float32, scale=True),
                 v2.RandomResizedCrop(size=(224, 224)),
                 v2.RandomHorizontalFlip(p=0.5),
                 v2.ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1),
@@ -104,6 +159,8 @@ class Augmenter:
 
         else:
             self.transforms = v2.Compose([
+                v2.ToImage(),
+                v2.ToDtype(torch.float32, scale=True),
                 v2.Resize(size=(256)),
                 v2.CenterCrop(size=(224, 224)),
                 v2.Normalize(mean=self.mean, std=self.std)])
