@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Image Retrieval</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Image Retrieval</h1>
+    <p class="subtitle">
+        Upload an image to find similar items
+    </p>
+
+    <div class="card">
+
+        <input 
+            type="file" 
+            id="imageInput" 
+            accept="image/*"
+        >
+
+        <img 
+            id="preview"
+            class="preview"
+        >
+
+        <button onclick="searchImage()">
+            Search
+        </button>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>Results</h2>
+
+        <div id="results"></div>
+
+    </div>
+
+</div>
+
+
+<script src="script.js"></script>
+
+</body>
+</html>

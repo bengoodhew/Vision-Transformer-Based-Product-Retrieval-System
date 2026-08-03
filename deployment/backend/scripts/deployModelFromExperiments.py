@@ -3,7 +3,7 @@ import sys
 import yaml
 import torch
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.append(str(ROOT / "models"))
 sys.path.append(str(ROOT / "encoderTraining/src/models"))
 
@@ -24,7 +24,7 @@ def formatConfig(configFile, name):
     mocoConfig = {"momentum":config["momentum"], "queueSize":config["queueSize"]}
 
     extention = name + ".yaml"
-    newConfigFodler = ROOT / "deployment/modelSetup/configs"
+    newConfigFodler = ROOT / "deployment/backend/modelSetup/configs"
     newConfigFodler.mkdir(parents=True, exist_ok=True)
     newConfigFile = newConfigFodler / extention
 
@@ -48,7 +48,7 @@ def pullModelCheckpoint(checkpointFile, encoderConfig, mocoConfig, name):
     checkpoint = mocoTrainer.getDepolymentCheckpoint()
 
     extention = name + ".pt"
-    saveFolder = ROOT / "deployment/modelSetup/checkpoints"
+    saveFolder = ROOT / "deployment/backend/modelSetup/checkpoints"
     saveFolder.mkdir(parents=True, exist_ok=True)
     saveFile = saveFolder / extention
     

@@ -6,8 +6,8 @@ def extractData(datasetPath, saveName):
     keepColumns = ["item_id", "item_name", "product_type", "main_image_id", "other_image_id"]
 
 
-    root = Path(__file__).resolve().parents[2]
-    outputPath = root / "deployment/datasets/metadata"
+    root = Path(__file__).resolve().parents[3]
+    outputPath = root / "deployment/backend/datasets/metadata"
     outputPath.mkdir(parents=True, exist_ok=True)
     savePath = outputPath / saveName
 

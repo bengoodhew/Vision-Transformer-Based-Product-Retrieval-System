@@ -9,7 +9,7 @@ import torch
 from torch.utils.data import DataLoader
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.append(str(ROOT / "models"))
 sys.path.append(str(ROOT / "encoderTraining/src/data"))
 
@@ -41,7 +41,7 @@ def genIndexes(modelCheckpoint, modelConfig, training = True, name = "embeddedDa
     itemIds = pd.DataFrame(itemIds)
     
 
-    saveFolder = ROOT / "deployment/datasets" / name
+    saveFolder = ROOT / "deployment/backend/datasets" / name
     saveFolder.mkdir(parents=True, exist_ok=True)
 
     ebeddingFile = saveFolder / "embeddings.npy"

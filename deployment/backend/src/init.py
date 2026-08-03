@@ -6,7 +6,7 @@ import torch
 import pandas as pd
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.append(str(ROOT / "models"))
 
 from vitEncoder import vitEncoder
@@ -36,7 +36,7 @@ def initialise(configName, checkpointName, embeddingDatasetName, metaDataName):
 
 
 def initialiseModel(configName, checkpointName):
-    setupFolder = ROOT / "deployment/modelSetup"
+    setupFolder = ROOT / "deployment/backend/modelSetup"
     configFile = setupFolder / "configs" / (configName + ".yaml")
     checkpointFile = setupFolder / "checkpoints" / (checkpointName + ".pt")
 
@@ -53,7 +53,7 @@ def initialiseModel(configName, checkpointName):
 
 
 def loadEmbeddingDataset(name):
-    datasetFolder = ROOT / "deployment/datasets" / name
+    datasetFolder = ROOT / "deployment/backend/datasets" / name
     embeddingFile = datasetFolder / "embeddings.npy"
     itemIdFile = datasetFolder / "itemIds.csv"
 
@@ -69,7 +69,7 @@ def loadEmbeddingDataset(name):
 
 
 def loadMetadata(name):
-    metadataFile = ROOT / "deployment/datasets/metadata" / name
+    metadataFile = ROOT / "deployment/backend/datasets/metadata" / name
 
     metadata = pd.read_json(metadataFile)
 
