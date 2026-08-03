@@ -25,6 +25,7 @@ def retriveItems(itemIds, dataset):
 # 'item_id', 'item_name', 'product_type', 'main_image_id', 'other_image_id'
 def formatOutput(items, retivalScores):
     numItems = len(items)
+    numRetrival = len(retivalScores)
 
     names = items["item_name"]
     types = items["product_type"]
@@ -33,6 +34,8 @@ def formatOutput(items, retivalScores):
               f"We found top {numItems} similar items:\n")
     
     for i in range(numItems):
+        if i > numRetrival:
+            break
         output += f"- {names.iloc[i][0]['value']} ({retivalScores[i]*100:.2f}% match)\n"
 
     return output

@@ -3,17 +3,17 @@ loadMaps : True ## if load save/split redundant
 saveMaps : False
 splits : [0.7, 0.2, 0.1]
 
-trainP : 8
+trainP : 256
 trainK : 2
 
-valP : 64
+valP : 50
 valK : 2
 
-dataLoadWorkers : 12
+dataLoadWorkers : 6
 
 ## Model config
-loadModel : True
-withQueue : True
+loadModel : False
+withQueue : False
 queueSize : 16384
 
 hiddenShape : 512
@@ -22,12 +22,14 @@ embeddingDim : 256
 ## Experiment config
 experimentName : "tempTest"
 
-epochs : 1
-learningRate : 0.00001
+valOnly : False
+
+epochs : 200
+learningRate : 0.001
 temperature : 0.07
 momentum : 0.99
 
-topKs : [1, 5, 10]
+topKs : [[1, 5, 10],[1, 5, 10]]
 
 useLog : True
 

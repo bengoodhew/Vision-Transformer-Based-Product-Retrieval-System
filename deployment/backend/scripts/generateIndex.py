@@ -31,8 +31,9 @@ def genIndexes(modelCheckpoint, modelConfig, training = True, name = "embeddedDa
     encoder.to(device)
     imageToLabel, labelToImage, labelToItemId = loadDataset(training)
 
-    dataset = ImageDataset.ImageDataset(imageToLabel)
-    sampler = ImageDataset.PKSampler(labelToImage, p = 16, k = 128) ## k never that big but makes sure we get all images
+    augmnetation = ImageDataset.Augmenter(None)
+    dataset = ImageDataset.ImageDataset(imageToLabel, datasetFile="datasets/abo-dataset/abo-images-small/images/small", augmetation=augmnetation, withMasks=False)
+    sampler = ImageDataset.PKSampler(labelToImage, p = 128, k = 128) ## k never that big but makes sure we get all images
     loader = DataLoader(dataset, batch_sampler=sampler, shuffle=False)
 
     embeddings, labels = genEmbeddings(encoder, loader, device)
@@ -96,8 +97,7 @@ def genEmbeddings(model, loader, device):
                 embeddings = model(image)
 
             embeddings = torch.nn.functional.normalize(embeddings.float() , dim = -1)
-            print(label[0].item())
-            exit()
+            
             fullEmbeddings.append(embeddings)
             fullLabels.append(label)
 

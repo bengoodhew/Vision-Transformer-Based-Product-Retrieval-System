@@ -1,14 +1,16 @@
 import random
 from pathlib import Path
 import sys 
+
 import yaml
+import numpy as np
 
 from torch import cuda, accelerator, optim, manual_seed
 from torch import device as getDevice
 from torch.utils.data import DataLoader
 
-import data.loadData as loadData
-from data.ImageDataset import ImageDataset, PKSampler
+from data import loadData, loadPhoneData
+from data.ImageDataset import ImageDataset, PKSampler, Augmenter
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(ROOT / "models"))
@@ -53,7 +55,6 @@ def main():
     else:
         device = getDevice("cpu")
         print("Using CPU")
-    device = getDevice(device)
     
 
 
@@ -65,21 +66,40 @@ def main():
                                                        labelToImageFile = "labelToImageIdx.json",
                                                        labelToItemFile = "labelToItem.json", load=config["loadMaps"],
                                                        save = config["saveMaps"], splits = config["splits"])
+
     
 
     # Maintain load vs gernarte consistency
+    np.random.seed(config["seed"])
     random.seed(config["seed"]) 
     manual_seed(config["seed"])
-
-
-    fullDataset = ImageDataset(imageToLabel)
     
+
+    trainAugmentation = Augmenter("train")
+    valAugmentation = Augmenter(None)
+
+
+
+    trainDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation, withMasks=True)
+    validationDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation, withMasks=True)
+
+
     trainSampler = PKSampler(labelToImage["train"], p = config["trainP"], k = config["trainK"])
-    trainLoader = DataLoader(fullDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
+    trainLoader = DataLoader(trainDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
     
     validationSampler = PKSampler(labelToImage["validation"], p = config["valP"], k = config["valK"])
-    validationLoader = DataLoader(fullDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+    validationLoader = DataLoader(validationDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
 
+
+
+    imageToLabel, labelToImage, labelToItemId = loadPhoneData.getMappings()
+
+    phoneDataset = ImageDataset(imageToLabel, "datasets/phone-dataset", valAugmentation)
+    
+    validationSampler = PKSampler(labelToImage, p = config["valP"], k = config["valK"])
+    phoneValidationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+
+    validationLoaders = [validationLoader, phoneValidationLoader]
 
 
     # -------------------------
@@ -88,9 +108,10 @@ def main():
 
     baseModel = vitEncoder(config["hiddenShape"], config["embeddingDim"])
     
-    optimizer = optim.Adam(baseModel.parameters(), lr = config["learningRate"])
+    optimizer = optim.Adam(baseModel.parameters(), lr = config["learningRate"])#, weight_decay=config["weightDecay"])
 
-    mocoTrainer = moCoQueue(baseModel, config["queueSize"], config["momentum"])
+    # mocoTrainer = moCoQueue(baseModel, config["queueSize"], config["momentum"])
+    mocoTrainer = baseModel.to(device) # Temp as not using queue should be faster
 
     criterion = supConLoss(temperature=config["temperature"], withQueue=config["withQueue"])
 
@@ -98,9 +119,13 @@ def main():
     # -------------------------
     # Evaluation setup
     # -------------------------
+    names = {0:"inDomain", 1:"phone"}
     evaluators = []
-    for topK in config["topKs"]:
-        evaluators.append(TopKRetrieval(k = topK, batchSize = (config["valP"]*config["valK"]), device=device)) ## Use the valdaiton infrance batch size -- doesnt need to be
+    for i, evalMode in enumerate(config["topKs"]):
+        thisModes = []
+        for topK in evalMode:
+            thisModes.append(TopKRetrieval(k = topK, batchSize = (config["valP"]*config["valK"]), name=names[i], device=device)) ## Use the valdaiton infrance batch size -- doesnt need to be
+        evaluators.append(thisModes)
 
     # -------------------------
     # Logging setup
@@ -117,12 +142,12 @@ def main():
         checkPoint = log.load()
         mocoTrainer.load_state_dict(checkPoint)
 
-    mocoTrainer.toDevice(device)
+    # mocoTrainer.toDevice(device)
 
 
 
     
-    trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validationLoader, config["useAMP"], log, device, config["epochs"])
+    trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validationLoaders, config["useAMP"], log, device, config["epochs"], config["valOnly"])
 
 
 

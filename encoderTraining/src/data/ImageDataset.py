@@ -1,31 +1,40 @@
-import numpy as np
 import random
 from pathlib import Path
+
+import numpy as np
+import cv2
+
 from torch.utils.data import Dataset, Sampler
-from torchvision.io import decode_image, ImageReadMode
-from torch.nn.functional import interpolate
-from torch import tensor
+from torchvision.transforms import v2
+import torch
 
 
 class ImageDataset(Dataset):
     """
         PyTorch dataset for loading ABO images.
 
-        Images are loaded from disk, resized, augmented and normalised
-        using ImageNet statistics to match the pretrained ViT backbone.
+        Images are loaded from disk, resized, and augmented to match the pretrained ViT backbone.
     """
-    def __init__(self, imageToItem):
+    def __init__(self, imageToItem, datasetFile, augmetation, withMasks = False):
         super().__init__()
 
         root = Path(__file__).resolve().parents[2]
-        self.rootFilePath = root / "datasets/abo-dataset/abo-images-small/images/small"
+        self.rootFilePath = root / datasetFile
         
         self.images = list(imageToItem.keys())
         self.labels = list(imageToItem.values())
 
-        # ImageNet normalisation values used for pretrained ViT.
-        self.means = tensor([0.485, 0.456, 0.406]).view(3,1,1)
-        self.stds = tensor([0.299, 0.224, 0.225]).view(3,1,1)
+        self.augmetation = augmetation
+
+        self.hasMask = None
+        if withMasks:
+            self.maskFilePath = root / "datasets/derivatives/masks"
+            self.hasMask = self.checkMasks()
+            
+            backgroundsPath = root / "datasets/backgrounds/test2017"
+            self.backgrounds = [path for path in backgroundsPath.glob("*.jpg")]
+
+
 
     def __len__(self):
         return len(self.labels)
@@ -36,28 +45,67 @@ class ImageDataset(Dataset):
 
             Images are augmented and cropped to match VIT input size.
         """
-        fullPath = self.rootFilePath / self.images[idx]
+        imagePath = self.images[idx]
+        fullPath = self.rootFilePath / imagePath
 
-        image = decode_image(fullPath, mode = ImageReadMode.RGB)
+        image = cv2.imread(fullPath)
+        image = cv2.cvtColor(image, cv2.COLOR_RGBA2RGB)
 
-        ## TODO: abstract the augmentation function into a separate class -- Takes decoded image returns 224,224 image not yet normalised
-        image = image.unsqueeze(0)
-        image = interpolate(image, size = (256, 256), mode = "bilinear", align_corners=False)
-        image = image.squeeze(0)/255
-
-        top = random.randint(0, 256 - 224)
-        left = random.randint(0, 256 - 224)
-        image = image[:, top:top+224, left:left+224]
+        if self.hasMask is not None:
+            if self.hasMask[imagePath]:
+                maskFullPath = self.maskFilePath / self.changeExtenToPng(imagePath)
+                mask = cv2.imread(maskFullPath, cv2.IMREAD_GRAYSCALE)
+                image = self.applyBackground(image, mask)
 
 
-        # Normalise using pretrained backbone statistics.
-        image = (image - self.means) / self.stds
+        image = self.augmetation.apply(image)
         
 
         label = self.labels[idx]
         
         return image, label
 
+
+    def applyBackground(self, image, mask):
+        maskSoft = cv2.GaussianBlur(mask, ksize=(15, 15), sigmaX=0)
+
+        backgroundPath = random.choice(self.backgrounds)
+
+        background = cv2.imread(backgroundPath)
+        background = cv2.cvtColor(background, cv2.COLOR_RGBA2RGB)
+
+        imageHi, imageWi = image.shape[:2]
+        backgroundHi, backgroundWi = (imageHi*2, imageWi*2)
+
+        background = cv2.resize(background, (backgroundWi, backgroundHi), interpolation=cv2.INTER_LINEAR)
+
+
+        xOffset = np.random.randint(0, backgroundWi - imageWi)
+        yOffset = np.random.randint(0, backgroundHi - imageHi)
+        
+        region = background[yOffset:yOffset+imageHi, xOffset:xOffset+imageWi]
+        
+
+        region[maskSoft >= 200] = image[maskSoft >= 200]
+
+        background[yOffset:yOffset+imageHi, xOffset:xOffset+imageWi] = region
+
+        return background
+
+    def checkMasks(self):
+        hasMask = {}
+        
+        for image in self.images:
+            if (self.maskFilePath / self.changeExtenToPng(image)).is_file():
+                hasMask[image] = True
+
+            else:
+                hasMask[image] = False
+
+        return hasMask
+
+    def changeExtenToPng(self, path):
+        return (path[:-3] + "png")
 
 
 class PKSampler(Sampler):
@@ -91,10 +139,43 @@ class PKSampler(Sampler):
                 # Avoid requesting more images than available for smaller classes with dynamic k masking.
                 kUsed = np.minimum(self.k, len(self.indexMappings[cla]))
                 selectedIdxs = random.sample(self.indexMappings[cla], kUsed)
-                
+
                 batch.extend(selectedIdxs)
             random.shuffle(batch)
             yield batch
 
     def __len__(self):
         return self.numBatches * self.p
+
+
+class Augmenter:
+    def __init__(self, type = None):
+        # ImageNet normalisation values used for pretrained ViT.
+        self.mean = torch.tensor([0.485, 0.456, 0.406]).view(3,1,1)
+        self.std = torch.tensor([0.299, 0.224, 0.225]).view(3,1,1)
+
+        if type == "train":
+            self.transforms = v2.Compose([
+                v2.ToImage(),
+                v2.ToDtype(torch.float32, scale=True),
+                v2.RandomResizedCrop(size=(224, 224)),
+                # v2.RandomHorizontalFlip(p=0.5),
+                # v2.ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1),
+                # v2.GaussianBlur(kernel_size = 5, sigma = (0.1, 1)),
+                # v2.RandomErasing(p=0.3, scale=(0.02, 0.2)),
+                v2.Normalize(mean=self.mean, std=self.std)])
+
+
+        else:
+            self.transforms = v2.Compose([
+                v2.ToImage(),
+                v2.ToDtype(torch.float32, scale=True),
+                v2.Resize(size=(256)),
+                v2.CenterCrop(size=(224, 224)),
+                v2.Normalize(mean=self.mean, std=self.std)])
+    
+
+    def apply(self, image):
+        return self.transforms(image)
+
+        

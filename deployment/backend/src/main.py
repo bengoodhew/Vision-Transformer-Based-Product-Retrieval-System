@@ -12,7 +12,8 @@ import postprocess
 from fastapi.middleware.cors import CORSMiddleware
 
 
-
+# pip install python-multipart
+# sudo apt install uvirocn
 from pathlib import Path
 import sys
 

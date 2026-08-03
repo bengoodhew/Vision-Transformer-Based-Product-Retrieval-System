@@ -14,6 +14,7 @@ def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFil
     mappingFolder = root / "datasets/mappingsData"
     mappingFolder.mkdir(exist_ok=True)
 
+    masksFile = root/ "datasets/derivatives/masks"
 
     if load:
         with open(mappingFolder / imageToLabelFile, "r") as fp:
@@ -22,6 +23,8 @@ def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFil
             labelToImage = convertKeyToInt(json.load(fp))
         with open(mappingFolder / labelToItemFile, "r") as fp:
             labelToItemId = convertKeyToInt(json.load(fp))
+        
+        # labelToImage["train"] = filterOutNoMasks(imageToLabel, labelToImage["train"], masksFile)
 
         return imageToLabel, labelToImage, labelToItemId
     
@@ -41,6 +44,43 @@ def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFil
 
     return imageToLabel, labelToImage, labelToItemId
 
+# def filterOutNoMasks(imageToLabel, labelToImage, masksPath):
+#     images = list(imageToLabel.keys())
+#     toRemove = []
+#     for label, imageIds in labelToImage.items():
+#         for id in imageIds:
+#             if (masksPath / changeExtenToPng(images[id])).is_file():
+#                 continue
+#             toRemove.append(label)
+
+#     for removalLabel in toRemove:
+#         labelToImage.pop(removalLabel, None)
+
+#     return labelToImage
+
+
+
+def filterOutNoMasks(imageToLabel, labelToImage, masksPath):
+    images = list(imageToLabel.keys())
+    toKeep = set()
+    for label, imageIds in labelToImage.items():
+        for id in imageIds:
+            if (masksPath / changeExtenToPng(images[id])).is_file():
+                toKeep.add(label)
+
+    fullLabels = list(labelToImage.keys())
+    for label in fullLabels:
+        if label in toKeep:
+            continue
+        labelToImage.pop(label, None)
+
+
+    return labelToImage
+
+    
+
+def changeExtenToPng(path):
+        return (path[:-3] + "png")
 
 
 def loadRawData(root):
@@ -130,7 +170,7 @@ def genImageToItem(root):
             imageToItem[imPath] = itemID
 
 
-            if itemID in itemIdToImage:
+            if itemID in itemIdToImage: ## Maybe redunadatt /// maybe the genItemToImageIdx is redundatnt -- either trhis should be set or just return this instead opf full gen later
                 itemIdToImage[itemID].append(imPath)
             else:
                 itemIdToImage[itemID] = [imPath]

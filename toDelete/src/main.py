@@ -1,10 +1,7 @@
 import random
-<<<<<<<< HEAD:encoderTraining/src/main.py
 from pathlib import Path
 import sys 
-========
 
->>>>>>>> phone-image-eval:src/main.py
 import yaml
 import numpy as np
 
@@ -15,7 +12,8 @@ from torch.utils.data import DataLoader
 from data import loadData, loadPhoneData
 from data.ImageDataset import ImageDataset, PKSampler, Augmenter
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
+print(ROOT)
 sys.path.append(str(ROOT / "models"))
 
 from vitEncoder import vitEncoder
