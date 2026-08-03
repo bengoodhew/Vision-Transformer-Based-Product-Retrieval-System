@@ -4,6 +4,9 @@ datasets/
 # Deployed model
 modelSetup/
 
+# sam2
+sam2/
+
 # Model Checkpoints
 *.pt
 *.pth
