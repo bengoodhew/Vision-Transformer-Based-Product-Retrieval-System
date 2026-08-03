@@ -9,11 +9,12 @@ class TopKRetrieval():
 
         Similarity search is performed using cosine similarity.
     """
-    def __init__(self, k = 1, batchSize = 512, device = None):
+    def __init__(self, k = 1, batchSize = 512, name = None, device = None):
         super().__init__()
 
         self.k = k
         self.batchSize = batchSize
+        self.name = name
 
         self.device = device
 
@@ -26,6 +27,9 @@ class TopKRetrieval():
         """
             Returns metric name used by logger.
         """
+        if self.name is not None:
+            return f"{self.name}-top{self.k}k"
+        
         return f"top{self.k}k"
 
 

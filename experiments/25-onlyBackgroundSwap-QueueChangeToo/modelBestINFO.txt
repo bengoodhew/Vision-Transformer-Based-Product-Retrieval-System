@@ -1,0 +1,1 @@
+Best model is at epoch:6 and achieved a validation of:0.5600000023841858

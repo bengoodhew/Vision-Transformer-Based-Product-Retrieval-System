@@ -1,5 +1,7 @@
 import random
+
 import yaml
+import numpy as np
 
 from torch import cuda, accelerator, optim, manual_seed
 from torch import device as getDevice
@@ -61,28 +63,37 @@ def main():
     
 
     # Maintain load vs gernarte consistency
+    np.random.seed(config["seed"])
     random.seed(config["seed"]) 
     manual_seed(config["seed"])
+    
 
     trainAugmentation = Augmenter("train")
-    fullDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation, withMasks=True)
+    valAugmentation = Augmenter(None)
+
+
+
+    trainDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation, withMasks=True)
+    validationDataset = ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation, withMasks=True)
 
 
     trainSampler = PKSampler(labelToImage["train"], p = config["trainP"], k = config["trainK"])
-    trainLoader = DataLoader(fullDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
+    trainLoader = DataLoader(trainDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
     
-    # validationSampler = PKSampler(labelToImage["validation"], p = config["valP"], k = config["valK"])
-    # validationLoader = DataLoader(fullDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+    validationSampler = PKSampler(labelToImage["validation"], p = config["valP"], k = config["valK"])
+    validationLoader = DataLoader(validationDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
 
 
 
     imageToLabel, labelToImage, labelToItemId = loadPhoneData.getMappings()
 
-    valAugmentation = Augmenter(None)
     phoneDataset = ImageDataset(imageToLabel, "datasets/phone-dataset", valAugmentation)
     
     validationSampler = PKSampler(labelToImage, p = config["valP"], k = config["valK"])
-    validationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+    phoneValidationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+
+    validationLoaders = [validationLoader, phoneValidationLoader]
+
 
     # -------------------------
     # Model setup
@@ -90,9 +101,10 @@ def main():
 
     baseModel = vitEncoder(config["hiddenShape"], config["embeddingDim"])
     
-    optimizer = optim.Adam(baseModel.parameters(), lr = config["learningRate"])
+    optimizer = optim.Adam(baseModel.parameters(), lr = config["learningRate"])#, weight_decay=config["weightDecay"])
 
-    mocoTrainer = moCoQueue(baseModel, config["queueSize"], config["momentum"])
+    # mocoTrainer = moCoQueue(baseModel, config["queueSize"], config["momentum"])
+    mocoTrainer = baseModel.to(device) # Temp as not using queue should be faster
 
     criterion = supConLoss(temperature=config["temperature"], withQueue=config["withQueue"])
 
@@ -100,9 +112,13 @@ def main():
     # -------------------------
     # Evaluation setup
     # -------------------------
+    names = {0:"inDomain", 1:"phone"}
     evaluators = []
-    for topK in config["topKs"]:
-        evaluators.append(TopKRetrieval(k = topK, batchSize = (config["valP"]*config["valK"]), device=device)) ## Use the valdaiton infrance batch size -- doesnt need to be
+    for i, evalMode in enumerate(config["topKs"]):
+        thisModes = []
+        for topK in evalMode:
+            thisModes.append(TopKRetrieval(k = topK, batchSize = (config["valP"]*config["valK"]), name=names[i], device=device)) ## Use the valdaiton infrance batch size -- doesnt need to be
+        evaluators.append(thisModes)
 
     # -------------------------
     # Logging setup
@@ -119,12 +135,12 @@ def main():
         checkPoint = log.load()
         mocoTrainer.load_state_dict(checkPoint)
 
-    mocoTrainer.toDevice(device)
+    # mocoTrainer.toDevice(device)
 
 
 
     
-    trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validationLoader, config["useAMP"], log, device, config["epochs"], config["valOnly"])
+    trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validationLoaders, config["useAMP"], log, device, config["epochs"], config["valOnly"])
 
 
 

@@ -5,7 +5,6 @@ import numpy as np
 import cv2
 
 from torch.utils.data import Dataset, Sampler
-from torchvision.io import decode_image, ImageReadMode
 from torchvision.transforms import v2
 import torch
 
@@ -36,6 +35,7 @@ class ImageDataset(Dataset):
             self.backgrounds = [path for path in backgroundsPath.glob("*.jpg")]
 
 
+
     def __len__(self):
         return len(self.labels)
 
@@ -49,7 +49,7 @@ class ImageDataset(Dataset):
         fullPath = self.rootFilePath / imagePath
 
         image = cv2.imread(fullPath)
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        image = cv2.cvtColor(image, cv2.COLOR_RGBA2RGB)
 
         if self.hasMask is not None:
             if self.hasMask[imagePath]:
@@ -65,21 +65,30 @@ class ImageDataset(Dataset):
         
         return image, label
 
+
     def applyBackground(self, image, mask):
+        maskSoft = cv2.GaussianBlur(mask, ksize=(15, 15), sigmaX=0)
+
         backgroundPath = random.choice(self.backgrounds)
 
         background = cv2.imread(backgroundPath)
-        background = cv2.cvtColor(background, cv2.COLOR_BGR2RGB)
+        background = cv2.cvtColor(background, cv2.COLOR_RGBA2RGB)
 
-        background = cv2.resize(background, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_LINEAR)
+        imageHi, imageWi = image.shape[:2]
+        backgroundHi, backgroundWi = (imageHi*2, imageWi*2)
 
+        background = cv2.resize(background, (backgroundWi, backgroundHi), interpolation=cv2.INTER_LINEAR)
+
+
+        xOffset = np.random.randint(0, backgroundWi - imageWi)
+        yOffset = np.random.randint(0, backgroundHi - imageHi)
         
-        maskSoft = cv2.GaussianBlur(mask, ksize=(5, 5), sigmaX=0)
+        region = background[yOffset:yOffset+imageHi, xOffset:xOffset+imageWi]
+        
 
-        if image.shape != background.shape:
-            print( image.shape[2] , background.shape)
-            print("hit",backgroundPath)
-        background[maskSoft >= 200] = image[maskSoft >= 200]
+        region[maskSoft >= 200] = image[maskSoft >= 200]
+
+        background[yOffset:yOffset+imageHi, xOffset:xOffset+imageWi] = region
 
         return background
 
@@ -150,10 +159,10 @@ class Augmenter:
                 v2.ToImage(),
                 v2.ToDtype(torch.float32, scale=True),
                 v2.RandomResizedCrop(size=(224, 224)),
-                v2.RandomHorizontalFlip(p=0.5),
-                v2.ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1),
-                v2.GaussianBlur(kernel_size = 5, sigma = (0.1, 1)),
-                v2.RandomErasing(p=0.3, scale=(0.02, 0.2)),
+                # v2.RandomHorizontalFlip(p=0.5),
+                # v2.ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1),
+                # v2.GaussianBlur(kernel_size = 5, sigma = (0.1, 1)),
+                # v2.RandomErasing(p=0.3, scale=(0.02, 0.2)),
                 v2.Normalize(mean=self.mean, std=self.std)])
 
 
