@@ -1,5 +1,0 @@
-The pc reset overnight when re run from checkpoint epoch time trippled
-
-maybe memory leak but can't find it -- if persient need to find
-
-will reduce batch size to leave more room

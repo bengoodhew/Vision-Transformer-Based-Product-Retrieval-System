@@ -1,4 +1,0 @@
-got nan output from vit-small backbone around step 920 epoch 69 -- made loss nan and accuracy drop
-fix by changing amp from float16 to bfloat16
-
-missing parts in graph come from debugging and resturing checkpoints
