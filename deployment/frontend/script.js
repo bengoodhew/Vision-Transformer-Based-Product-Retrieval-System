@@ -1,3 +1,5 @@
+const API_URL = "http://localhost:8000/search"
+
 const input = document.getElementById("imageInput");
 const preview = document.getElementById("preview");
 
@@ -25,9 +27,9 @@ async function searchImage() {
     const formData = new FormData();
     formData.append("file", file);
 
-
+    
     const response = await fetch(
-        "http://localhost:8000/search",
+        API_URL,
         {
             method: "POST",
             body: formData
