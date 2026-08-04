@@ -157,25 +157,56 @@ class Augmenter:
         if type == "train":
             self.transforms = v2.Compose([
                 v2.ToImage(),
-                v2.ToDtype(torch.float32, scale=True),
                 v2.RandomResizedCrop(size=(224, 224)),
-                # v2.RandomHorizontalFlip(p=0.5),
-                # v2.ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1),
+                v2.RandomHorizontalFlip(p=0.5),
+                v2.AugMix(severity=3, alpha=1.0),
+                v2.ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1),
                 # v2.GaussianBlur(kernel_size = 5, sigma = (0.1, 1)),
-                # v2.RandomErasing(p=0.3, scale=(0.02, 0.2)),
+                v2.RandomErasing(p=0.3, scale=(0.02, 0.2)),
+                v2.ToDtype(torch.float32, scale=True),
                 v2.Normalize(mean=self.mean, std=self.std)])
 
 
         else:
             self.transforms = v2.Compose([
                 v2.ToImage(),
-                v2.ToDtype(torch.float32, scale=True),
-                v2.Resize(size=(256)),
+                v2.Resize(size=(256), antialias=True),
                 v2.CenterCrop(size=(224, 224)),
+                v2.ToDtype(torch.float32, scale=True),
                 v2.Normalize(mean=self.mean, std=self.std)])
     
 
     def apply(self, image):
         return self.transforms(image)
 
+
+
+class porduct10kDataset(Dataset):
+    """
+        PyTorch dataset for loading ABO images.
+
+        Images are loaded from disk, resized, and augmented to match the pretrained ViT backbone.
+    """
+    def __init__(self, imageToItem, augmetation):
+        super().__init__()
+
+        self.imageToItem = imageToItem
+        self.augmetation = augmetation
+
+    def __len__(self):
+        return len(self.imageToItem)
+
+    def __getitem__(self, idx):
+        """
+            Load and preprocess a single image.
+
+            Images are augmented and cropped to match VIT input size.
+        """
+        image = self.imageToItem[idx]["image"]
+        label = self.imageToItem[idx]["sku_label_id"]
+
+        image = self.augmetation.apply(image)
         
+
+        
+        return image, label

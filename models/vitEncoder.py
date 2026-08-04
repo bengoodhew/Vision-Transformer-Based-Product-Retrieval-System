@@ -13,8 +13,8 @@ class vitEncoder(nn.Module):
 
         self.backbone = timm.create_model("vit_small_patch16_224", pretrained=True, num_classes = 0)
 
-        for param in self.backbone.parameters():
-            param.requires_grad = False
+        # for param in self.backbone.parameters():
+        #     param.requires_grad = False
 
         self.projectionHead = nn.Sequential(
             nn.Linear(384, hiddenShape),
