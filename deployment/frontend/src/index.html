@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="UTF-8">
     <title>Image Retrieval</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -40,6 +41,30 @@
 
         <div id="results"></div>
 
+    </div>
+
+    <div class="card" id="satisfaction-panel", style="display: none;">
+    
+        <h3>How satisfied are you with these results?</h3>
+
+        <div id="stars">
+            <span class="star" data-rating="1">☆</span>
+            <span class="star" data-rating="2">☆</span>
+            <span class="star" data-rating="3">☆</span>
+            <span class="star" data-rating="4">☆</span>
+            <span class="star" data-rating="5">☆</span>
+        </div>
+
+        <button onclick="submitSatisfaction()">
+            Submit
+        </button>
+
+        
+    </div>
+
+    <div class="card ThankYou" id="thank-you-message", style="display: none;">
+    
+        <h3>Thank You!</h3>        
     </div>
 
 </div>

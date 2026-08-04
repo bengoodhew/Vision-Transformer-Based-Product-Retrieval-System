@@ -6,11 +6,13 @@ import torch
 import pandas as pd
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.append(str(ROOT / "models"))
+sys.path.append(str(ROOT / "deployment/backend/src/database"))
+
+import dbTableInit
 
 from vitEncoder import vitEncoder
-
 
 
 def initialise(configName, checkpointName, embeddingDatasetName, metaDataName):

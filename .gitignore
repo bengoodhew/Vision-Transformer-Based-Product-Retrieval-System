@@ -15,9 +15,10 @@ sam2/
 TempTest/
 tempTest/
 
-# Virtual environments
-venv/
-.venv/
+# environments
+env/
+.env/
+.env
 
 # IDE files
 .vscode/

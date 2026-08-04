@@ -8,7 +8,6 @@ def extractData(datasetPath, saveName):
 
     root = Path(__file__).resolve().parents[3]
     outputPath = root / "deployment/backend/datasets/metadata"
-
     outputPath.mkdir(parents=True, exist_ok=True)
     savePath = outputPath / saveName
 
@@ -28,7 +27,6 @@ def main():
     ## Change to download script once worked out license stuff
     root = Path(__file__).resolve().parents[3]
     datasetPath = root / "encoderTraining/datasets/abo-dataset/abo-listings/listings/metadata"
-
 
     extractData(datasetPath, outputName)
 

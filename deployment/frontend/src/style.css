@@ -75,3 +75,25 @@ button:hover {
     white-space: pre-line;
     line-height: 1.6;
 }
+
+
+#stars {
+    font-size: 3rem;
+    cursor: pointer;
+    text-align: center;
+}
+
+.star{
+    display: inline-block;
+    margin: 0 8px;
+    cursor: pointer;
+}
+
+.star.selected {
+    color: gold;
+}
+
+
+.card.ThankYou {
+    text-align: center;
+}

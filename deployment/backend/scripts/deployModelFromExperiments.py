@@ -66,7 +66,6 @@ def main():
 
     experimentsFolder = ROOT / "encoderTraining/experiments"
     modelFolder = experimentsFolder / modelFolder
-    print(modelFolder)
 
 
     bestModelCheckpoint = modelFolder / "modelBest.pt"
