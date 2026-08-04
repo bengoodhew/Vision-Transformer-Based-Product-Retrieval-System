@@ -22,7 +22,7 @@ class supConLoss(nn.Module):
         self.queue = withQueue
 
     def forward(self, inputs, labels, queueFeatures = None, queueLabels = None):
-        inputs = nn.functional.normalize(inputs.float() , dim=1)
+        inputs = nn.functional.normalize(inputs.float() , dim=-1)
         
         simMatrix = torch.matmul(inputs, inputs.T) / self.temp  # Pairwise cosine similarity between every embedding in the current batch.
         simMatrix = simMatrix.fill_diagonal_(-1e9)# Remove self similar.
@@ -34,16 +34,16 @@ class supConLoss(nn.Module):
 
         if self.queue:
             # Extends the similarity matrix and positive mask with the queued embeddings.
-            queueFeatures = nn.functional.normalize(queueFeatures , dim=1)
+            queueFeatures = nn.functional.normalize(queueFeatures , dim=-1)
             queueSim = torch.matmul(inputs, queueFeatures.T) / self.temp
 
-            simMatrix = torch.cat([simMatrix, queueSim], dim = 1)
+            simMatrix = torch.cat([simMatrix, queueSim], dim = -1)
 
             posMaskQueue = (labels[:, None] == queueLabels[None, :]).float()
-            posMask = torch.cat([posMask, posMaskQueue], dim = 1)
+            posMask = torch.cat([posMask, posMaskQueue], dim = -1)
 
         # Compute similarities into log probabilities for contrastive optimisation
-        logProb = simMatrix - torch.logsumexp(simMatrix, dim = 1, keepdim = True)
+        logProb = simMatrix - torch.logsumexp(simMatrix, dim = -1, keepdim = True)
 
         # Samples without positives are ignored by clamping the denominator.
         loss = -(logProb*posMask).sum(1) / (posMask).sum(1).clamp(min=1)

@@ -23,20 +23,20 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
             for i, (x, y) in enumerate(trainLoader):
                 x = x.to(device)
                 y = y.to(device)
-
                 optimizer.zero_grad()
                 with torch.autocast(device_type = device.type, dtype = torch.bfloat16, enabled = useAMP):
-                    # embeddings, momentumEmbedding, queueEmbeddings, queueLabels = mocoTrainer(x)
-                    embeddings = mocoTrainer(x)
-                # loss = criterion(embeddings, y, queueEmbeddings, queueLabels)
-                loss = criterion(embeddings, y)
+                    embeddings, momentumEmbedding, queueEmbeddings, queueLabels = mocoTrainer(x)
+                    # embeddings = mocoTrainer(x)
+
+                loss = criterion(embeddings, y, queueEmbeddings, queueLabels)
+                # loss = criterion(embeddings, y)
 
                 loss.backward()
                 optimizer.step()
 
-                # mocoTrainer.updateQueue(momentumEmbedding, label=y)
+                mocoTrainer.updateQueue(momentumEmbedding, label=y)
                 # Queue and momentum encoder are updated after optimisation. Don't want the mometum and optimisation embedding for same labels.
-                # mocoTrainer.updateMomentum()
+                mocoTrainer.updateMomentum()
 
                 if log:
                     log.log("trainLoss", loss)
@@ -54,8 +54,8 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
                     y = y.to(device)
 
                     with torch.autocast(device_type = device.type, dtype = torch.bfloat16, enabled = useAMP):
-                        # embeddings, _, _, _ = mocoTrainer(x)
-                        embeddings = mocoTrainer(x)
+                        embeddings, _, _, _ = mocoTrainer(x)
+                        # embeddings = mocoTrainer(x)
 
                         for evaluator in evaluatorTypes:
                             evaluator.step(embeddings, y)
@@ -76,8 +76,8 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
             if not valOnly:
                 log.save(mocoTrainer.state_dict())
                 
-            print(f"epoch {epoch} with loss {log.getLast("trainLoss")} eval k=1: {(log.getLast('inDomain-top1k')):.6f}, k=5: {(log.getLast('inDomain-top5k')):.6f}, k=10: {(log.getLast('inDomain-top10k')):.6f}")
-            print(f"epoch {epoch} with eval k=1: {(log.getLast('phone-top1k')):.6f}, k=5: {(log.getLast('phone-top5k')):.6f}, k=10: {(log.getLast('phone-top10k')):.6f} took {time.time()-start:.6f}\n")
+            print(f"epoch {epoch} with loss {log.getLast("trainLoss")} eval k=1: {(log.getLast('inDomain-top1k')):.6f}, k=5: {(log.getLast('inDomain-top5k')):.6f}, k=10: {(log.getLast('inDomain-top10k')):.6f} took {time.time()-start:.6f}")
+            # print(f"epoch {epoch} with eval k=1: {(log.getLast('phone-top1k')):.6f}, k=5: {(log.getLast('phone-top5k')):.6f}, k=10: {(log.getLast('phone-top10k')):.6f} took {time.time()-start:.6f}\n")
             
             start = time.time()
             
