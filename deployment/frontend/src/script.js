@@ -3,6 +3,7 @@ const API_URL = "http://192.168.0.20:8000"
 const input = document.getElementById("imageInput");
 const preview = document.getElementById("preview");
 
+let queryID = NaN;
 input.addEventListener("change", () => {
 
     const file = input.files[0];
@@ -37,10 +38,11 @@ async function searchImage() {
         }
     );
 
-
     const data = await response.json();
 
-    const resultpanel = document.getElementById("results")
+    queryID = data.queryID;
+
+    const resultpanel = document.getElementById("results");
     
     resultpanel.textContent = data.results;
 
@@ -56,7 +58,7 @@ async function searchImage() {
 
 
 
-let selectedRating = 0
+let selectedRating = 0;
 
 const stars = document.querySelectorAll(".star");
 
@@ -88,7 +90,7 @@ async function submitSatisfaction() {
         `${API_URL}/satisfaction`,
         {
             method: "POST",
-            body: JSON.stringify({ my_number: selectedRating })
+            body: JSON.stringify({"queryID": queryID, "score": selectedRating})
         }
     );
     displayThankYou();
@@ -117,6 +119,7 @@ function displayThankYou() {
 }
 
 function resetSatisfaction() {
+    queryID = NaN
     document.getElementById("satisfaction-panel").style.display = "None";
     document.getElementById("thank-you-message").style.display = "None";
 }

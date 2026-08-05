@@ -63,7 +63,6 @@ class Feedback(Base):
 
     rating = Column(Integer)
 
-    comment = Column(Text)
 
     query = relationship(
         "Query",

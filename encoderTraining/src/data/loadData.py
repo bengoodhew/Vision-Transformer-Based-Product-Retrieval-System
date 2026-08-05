@@ -122,7 +122,7 @@ def genImageToItem(root):
 
         # Prefer English listings where duplicate IDs exist
         # Use name of item language tag as we care about language not country
-        currentItemEnglish = (row["item_name"][0]["language_tag"][0:2] == "en") 
+        currentItemEnglish = (row["item_name"][0]["language_tag"][0:2] == "en") ## HEre can filter for deploy
 
 
 

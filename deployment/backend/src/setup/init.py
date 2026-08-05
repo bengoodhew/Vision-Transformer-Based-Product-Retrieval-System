@@ -8,9 +8,10 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.append(str(ROOT / "models"))
-sys.path.append(str(ROOT / "deployment/backend/src/database"))
+sys.path.append(str(ROOT / "deployment/backend/src"))
+from database.connection import engine
+from database.models import Base
 
-import dbTableInit
 
 from vitEncoder import vitEncoder
 
@@ -32,8 +33,13 @@ def initialise(configName, checkpointName, embeddingDatasetName, metaDataName):
     model.to(device)
     embeddings = embeddings.to(device)
 
+    databaseImagePath = ROOT / "deployment/backend/databaseImages"
+    databaseImagePath.mkdir(exist_ok=True)
 
-    return model, embeddings, itemIdMappings, metadata, device
+    Base.metadata.create_all(bind=engine)
+
+
+    return model, embeddings, itemIdMappings, metadata, databaseImagePath, device
 
 
 

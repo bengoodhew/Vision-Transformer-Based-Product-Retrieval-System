@@ -15,5 +15,5 @@ def retriveTopK(embedding, embeddings, k):
     simMat = torch.matmul(embedding, embeddings.T)
     
     scores, labels = torch.topk(simMat, k)
-
+    
     return scores.cpu().numpy()[0], labels.cpu().tolist()[0]

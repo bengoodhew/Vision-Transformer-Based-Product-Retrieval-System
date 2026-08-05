@@ -29,7 +29,8 @@ def genIndexes(modelCheckpoint, modelConfig, training = True, name = "embeddedDa
 
     encoder = loadModel(modelCheckpoint, modelConfig)
     encoder.to(device)
-    imageToLabel, labelToImage, labelToItemId = loadDataset(training)
+
+    imageToLabel, labelToImage, labelToItemId = loadDataset(training) 
 
     augmenter = ImageDataset.Augmenter(None)
     dataset = ImageDataset.ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", augmenter)

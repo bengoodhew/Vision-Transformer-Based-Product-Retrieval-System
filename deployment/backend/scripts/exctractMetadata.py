@@ -11,10 +11,22 @@ def extractData(datasetPath, saveName):
     outputPath.mkdir(parents=True, exist_ok=True)
     savePath = outputPath / saveName
 
-    listings = pd.concat([pd.read_json(file, lines=True) for file in datasetPath.glob("*.json")], ignore_index=True)
+    # listings = pd.concat([pd.read_json(file, lines=True) for file in datasetPath.glob("*.json")], ignore_index=True)
+    listings = pd.read_json( datasetPath / "listings_0.json", lines=True)
     listings = listings[keepColumns]
 
+    # listings = filter(listings)
+
     listings.to_json(savePath)
+
+
+def filter(data):
+    keep = []
+    for idx, name in enumerate(data["item_name"]):
+        if name[0]["language_tag"][:2].upper() == "EN":
+            keep.append(idx)
+
+    return data.iloc[keep]
 
 
 
