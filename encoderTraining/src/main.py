@@ -91,7 +91,7 @@ def main():
     # validationSampler = PKSampler(labelToImage["validation"], p = config["valP"], k = config["valK"])
     # validationLoader = DataLoader(validationDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
 
-
+    # validationLoaders = [validationLoader]
 
     # imageToLabel, labelToImage, labelToItemId = loadPhoneData.getMappings()
 
@@ -99,6 +99,8 @@ def main():
     
     # validationSampler = PKSampler(labelToImage, p = config["valP"], k = config["valK"])
     # phoneValidationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+    # trainLoader = None
+    # validationLoaders = [phoneValidationLoader]
 
     # validationLoaders = [validationLoader, phoneValidationLoader]
 
