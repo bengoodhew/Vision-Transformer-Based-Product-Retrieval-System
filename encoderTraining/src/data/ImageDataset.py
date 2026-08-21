@@ -9,6 +9,56 @@ from torchvision.transforms import v2
 import torch
 
 
+## MIXED DATASET
+"""
+    We have:
+    - ABO
+        - imagePath to item label
+        - item label to imageIDX
+    - Prod 10k
+        - pil image to label
+        - item label to imageIDX
+    
+    what we need:
+    - sampler
+        - join the item->imageIDX to one large continuts one
+            -add 100,000 to itemLabel - can leave idx and handel in the dataset
+
+        - dataset can have a warpper dataset wiith abo and product 10k inside
+            - if label > 100,000 sample from product 10k else sample from abo
+            - NO DOESN'T WORK  -- sampler only returns idx
+
+
+    what we need:
+    - join dataset functgion that takes the max imageIDX from ABO and adds to all the prduct 10k images in itme->imageIDX
+    - do the same for the itemLabel in the prodcut 10k datset class
+    - have a joint class that has all in one go
+
+    what we need: -- THIS
+    - add 100,000 to only imageIDX in prod 10k item->image sampler retruns large idxs
+    - if idx>100,000 sample take 100,000 and sample from the product10k else just sapmple from the abo
+    - add 100,000 to the label to make sure diffrent when returning - can do at runtime no needd to chjange dataset
+"""
+
+
+class mixedDataset(Dataset):
+    def __init__(self, aboDataset, product10kDataset, shiftFactor):
+        super().__init__()
+
+        self.aboDataset = aboDataset
+        self.product10kDataset = product10kDataset
+        self.shift = shiftFactor
+
+    def __len__(self):
+        return (len(self.aboDataset), len(self.product10kDataset))
+
+    def __getitem__(self, index):
+        if index > self.shift:
+            image, label = self.product10kDataset[index - self.shift]
+            return image, (label + self.shift) # shift labels to avoid conflict
+
+        return self.aboDataset[index]
+
 class ImageDataset(Dataset):
     """
         PyTorch dataset for loading ABO images.
