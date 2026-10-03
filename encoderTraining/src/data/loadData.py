@@ -4,7 +4,7 @@ import pandas as pd
 import json
 
 
-def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFile = None, load = False, save = False, splits = (0.7, 0.2, 0.1)):
+def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFile = None, load = False, save = False, splits = (0.7, 0.2, 0.1), englishOnly = False):
     """
         Load or generate all dataset mappings used by the project.
 
@@ -29,7 +29,7 @@ def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFil
         return imageToLabel, labelToImage, labelToItemId
     
     
-    imageToItem = genImageToItem(root)
+    imageToItem = genImageToItem(root, englishOnly)
     itemToImageIdx = genItemToImageIdx(imageToItem)
     imageToLabel, labelToImage, labelToItemId = mapIdToLabel(imageToItem, itemToImageIdx)
     labelToImage = TVTsplits(labelToImage, splits)
@@ -99,7 +99,7 @@ def loadRawData(root):
 
 
 
-def genImageToItem(root):
+def genImageToItem(root, englishOnly):
     """
         Build a mapping from image path -> item ID.
 
@@ -122,8 +122,11 @@ def genImageToItem(root):
 
         # Prefer English listings where duplicate IDs exist
         # Use name of item language tag as we care about language not country
-        currentItemEnglish = (row["item_name"][0]["language_tag"][0:2] == "en") ## HEre can filter for deploy
+        currentItemEnglish = (row["item_name"][0]["language_tag"][0:2].upper() == "EN") ## HEre can filter for deploy
 
+        if englishOnly and not currentItemEnglish:
+            continue
+            
 
 
         ######### ImageIDs filter #########
@@ -184,7 +187,9 @@ def genImageToItem(root):
                 imageToItem.pop(im)
     
 
-            
+    del listings
+    del imagePaths   
+
     return imageToItem
 
 

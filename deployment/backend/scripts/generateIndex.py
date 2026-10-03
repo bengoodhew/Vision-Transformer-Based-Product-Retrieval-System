@@ -74,8 +74,8 @@ def loadDataset(training):
     random.seed(0)
     imageToLabel, labelToImage, labelToItemId = loadData.getMappings(imageToLabelFile = "imageToLabel.json", 
                                                         labelToImageFile = "labelToImageIdx.json",
-                                                        labelToItemFile = "labelToItem.json", load=True,
-                                                        save = False, splits = [0.7,0.2,0.1])
+                                                        labelToItemFile = "labelToItem.json", load=False,
+                                                        save = False, splits = [0.7,0.2,0.1], englishOnly=True)
     if training:
         return imageToLabel, labelToImage["train"], labelToItemId
 

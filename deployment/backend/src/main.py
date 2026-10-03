@@ -24,7 +24,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://192.168.0.20:3000", "http://localhost:3000"],
+    allow_origins=["http://192.168.0.56:3000", "http://localhost:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -50,13 +50,13 @@ async def retrive(file: UploadFile, db: Session = Depends(getDB)):
 
     embedding = inference.genEmbedding(model, image, device)
     retivalScores, retrivedLabels = inference.retriveTopK(embedding, embeddings, k = 5) ## Need to retrun k num of ids
-    
+
     retrivedItemIds = postprocess.convertLabelToItemId(retrivedLabels, itemIdMappings)
 
     retivalScores = postprocess.formatScores(retivalScores, retrivedItemIds)
 
     items = postprocess.retriveItems(retrivedItemIds, retrivalMetadata)
-
+    
     outputText = postprocess.formatOutput(items, retivalScores)
 
     crud.create_retrieval_results(db=db, query_id=query.id, itemIds=list(items["item_id"]), simScores=retivalScores)

@@ -4,6 +4,9 @@ datasets/
 # Deployed model
 modelSetup/
 
+# Deployment Database
+databaseImages/
+
 # sam2 cache
 sam2/
 

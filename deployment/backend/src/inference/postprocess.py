@@ -1,7 +1,7 @@
 import pandas as pd
 
 def convertLabelToItemId(labels, itemIdMappings):
-    return [itemIdMappings[key] for key in labels]#
+    return [itemIdMappings[key] for key in labels]
 
 
 def formatScores(retivalScores, itemIds):
@@ -18,7 +18,19 @@ def formatScores(retivalScores, itemIds):
 
 
 def retriveItems(itemIds, dataset):
-    return dataset[dataset['item_id'].isin(itemIds)]
+    fullItems = dataset[dataset['item_id'].isin(itemIds)]
+
+    #Filter out repeats
+    keepIDX = []
+    seen = set()
+    for i, itemID in enumerate(fullItems["item_id"]):
+        if itemID in seen:
+            continue
+
+        seen.add(itemID)
+        keepIDX.append(i)
+
+    return fullItems.iloc[keepIDX]
 
 
 
@@ -31,7 +43,7 @@ def formatOutput(items, retivalScores):
 
     output = (f"We think the item is a {types.iloc[0][0]['value']}\n"
               f"We found top {numItems} similar items:\n")
-    
+
     for i in range(numItems):
         output += f"- {names.iloc[i][0]['value']} ({retivalScores[i]*100:.2f}% match)\n"
 
