@@ -3,6 +3,9 @@ import torchvision.transforms.v2.functional as F
 import torch
 
 def imageToTensor(image):
+    """
+        Preprocess an input image into the tensor format required by the model
+    """
     transforms = v2.Compose([
                 v2.Resize(size=(256, 256)),
                 v2.CenterCrop(size=(224, 224)),

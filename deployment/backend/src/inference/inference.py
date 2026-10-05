@@ -1,6 +1,9 @@
 import torch
 
 def genEmbedding(model, image, device):
+    """
+        Generate an embedding for the queue image using a trained model.
+    """
     image = image.to(device)
     model.eval()
     with torch.inference_mode():
@@ -12,6 +15,9 @@ def genEmbedding(model, image, device):
     return embedding
 
 def retriveTopK(embedding, embeddings, k):
+    """
+        Compare the query embedding against  the catalogue and return the top-k matches.
+    """
     simMat = torch.matmul(embedding, embeddings.T)
     
     scores, labels = torch.topk(simMat, k)

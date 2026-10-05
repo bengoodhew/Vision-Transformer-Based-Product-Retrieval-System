@@ -17,6 +17,9 @@ from vitEncoder import vitEncoder
 
 
 def initialise(configName, checkpointName, embeddingDatasetName, metaDataName):
+    """
+        Load the trained model and precomputed catalogue data required and initialise the database.
+    """
     model = initialiseModel(configName, checkpointName)
     embeddings, itemIdMappings = loadEmbeddingDataset(embeddingDatasetName)
     metadata = loadMetadata(metaDataName)
@@ -33,9 +36,11 @@ def initialise(configName, checkpointName, embeddingDatasetName, metaDataName):
     model.to(device)
     embeddings = embeddings.to(device)
 
+    # Create the directory used to store uploaded query images
     databaseImagePath = ROOT / "deployment/backend/databaseImages"
     databaseImagePath.mkdir(exist_ok=True)
 
+    # Create the database tables
     Base.metadata.create_all(bind=engine)
 
 
@@ -44,6 +49,9 @@ def initialise(configName, checkpointName, embeddingDatasetName, metaDataName):
 
 
 def initialiseModel(configName, checkpointName):
+    """
+        Loads the model weights and config used for inference.
+    """
     setupFolder = ROOT / "deployment/backend/modelSetup"
     configFile = setupFolder / "configs" / (configName + ".yaml")
     checkpointFile = setupFolder / "checkpoints" / (checkpointName + ".pt")
@@ -61,6 +69,9 @@ def initialiseModel(configName, checkpointName):
 
 
 def loadEmbeddingDataset(name):
+    """
+        Load the precomputed catalogue embeddings and their corresponding product IDs.
+    """
     datasetFolder = ROOT / "deployment/backend/datasets" / name
     embeddingFile = datasetFolder / "embeddings.npy"
     itemIdFile = datasetFolder / "itemIds.csv"
@@ -77,6 +88,9 @@ def loadEmbeddingDataset(name):
 
 
 def loadMetadata(name):
+    """
+        Load the catalogue metadata used to provide information about the products.
+    """
     metadataFile = ROOT / "deployment/backend/datasets/metadata" / name
 
     metadata = pd.read_json(metadataFile)

@@ -25,6 +25,9 @@ SessionLocal = sessionmaker(
 
 
 def getDB():
+    """
+        Create a database session for an API request and close it when the request is complete.
+    """
     db = SessionLocal()
     try:
         yield db

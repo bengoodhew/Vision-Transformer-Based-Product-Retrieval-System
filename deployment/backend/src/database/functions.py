@@ -16,6 +16,9 @@ def create_query(db: Session, image_path: str):
 
 
 def create_retrieval_results(db: Session, query_id: int, itemIds: list[str], simScores: list[float]):
+    """
+        Store the ranked retrieval results and their similarity scores for a query.
+    """
     db_results = []
 
     for rank, (id, score) in enumerate(zip(itemIds, simScores), start=1):
@@ -45,11 +48,14 @@ def generateName(length):
     return name + ".jpg"
 
 def saveImage(image, savePath):
+    """
+        Save an uploaded image using a randomly generated filename to avoid filename conflicts.
+    """
     exist = True
     while exist:
-        extention = generateName(10)
-        exist = (savePath / extention).is_file()
+        extension  = generateName(10)
+        exist = (savePath / extension ).is_file()
     
-    image.save(savePath / extention)
+    image.save(savePath / extension )
 
-    return extention
+    return extension 

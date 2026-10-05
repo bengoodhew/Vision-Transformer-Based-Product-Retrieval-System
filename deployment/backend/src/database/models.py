@@ -2,6 +2,13 @@ from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Tex
 from sqlalchemy.orm import declarative_base, relationship
 from datetime import datetime
 
+"""
+    SQL database models for storing retrieval queries, results, and user feedback.
+
+    Each query stores the submitted image and timestamp, with its associated
+    retrieval results and optional user feedback linked through relationships.
+"""
+
 Base = declarative_base()
 
 

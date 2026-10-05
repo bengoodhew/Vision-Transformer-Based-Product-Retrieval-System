@@ -1,10 +1,16 @@
 import pandas as pd
 
 def convertLabelToItemId(labels, itemIdMappings):
+    """
+        Convert retrieval labels into the corresponding catalogue item IDs.
+    """
     return [itemIdMappings[key] for key in labels]
 
 
 def formatScores(retivalScores, itemIds):
+    """
+        Remove scores for duplicate catalogue items while preserving retrieval order.
+    """
     seen = set()
     updatedScores = []
     for item, score in zip(itemIds, retivalScores):
@@ -18,9 +24,12 @@ def formatScores(retivalScores, itemIds):
 
 
 def retriveItems(itemIds, dataset):
+    """
+        Retrieve the catalogue metadata for the selected item IDs.
+    """
     fullItems = dataset[dataset['item_id'].isin(itemIds)]
 
-    #Filter out repeats
+    # Filter out repeats
     keepIDX = []
     seen = set()
     for i, itemID in enumerate(fullItems["item_id"]):
@@ -36,6 +45,9 @@ def retriveItems(itemIds, dataset):
 
 # 'item_id', 'item_name', 'product_type', 'main_image_id', 'other_image_id'
 def formatOutput(items, retivalScores):
+    """
+        Format the retrieved products and similarity scores into the response returned by the API.
+    """
     numItems = len(items)
 
     names = items["item_name"]

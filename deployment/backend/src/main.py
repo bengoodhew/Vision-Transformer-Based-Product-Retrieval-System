@@ -12,7 +12,13 @@ from inference import preprocess, inference, postprocess
 from database import functions as crud
 from database.connection import getDB
 
+"""
+    FastAPI backend for the product image retrieval application.
 
+    The API accepts product images, generates embeddings using the deployment
+    model, retrieves similar catalogue products, and records queries, results,
+    and user feedback in the database.
+"""
 
 model, embeddings, itemIdMappings, retrivalMetadata, databaseImagePath, device = init.initialise(configName = "depConfig",
                                                                                   checkpointName = "depModel",
@@ -34,10 +40,19 @@ print("Ready...")
 
 @app.get("/")
 async def root():
+    """Check that the API is running."""
     return {"message": "Waiting"}
 
 @app.post("/search")
-async def retrive(file: UploadFile, db: Session = Depends(getDB)):
+async def retrieve(file: UploadFile, db: Session = Depends(getDB)):
+    """
+        Search the catalogue using an uploaded product image.
+
+        The image is stored for the query, converted to an embedding, matched
+        against the precomputed catalogue embeddings, and the top results are
+        returned with their retrieval scores. The database is updated at each
+        stage allowing incomplete records.
+    """
     imageBytes = await file.read()
 
     
@@ -49,23 +64,26 @@ async def retrive(file: UploadFile, db: Session = Depends(getDB)):
     image = preprocess.imageToTensor(image)
 
     embedding = inference.genEmbedding(model, image, device)
-    retivalScores, retrivedLabels = inference.retriveTopK(embedding, embeddings, k = 5) ## Need to retrun k num of ids
+    retrievalScores, retrievedLabels = inference.retrieveTopK(embedding, embeddings, k = 5) ## TODO: Need to retrun k num of ids
 
-    retrivedItemIds = postprocess.convertLabelToItemId(retrivedLabels, itemIdMappings)
+    retrievedItemIds = postprocess.convertLabelToItemId(retrievedLabels, itemIdMappings)
 
-    retivalScores = postprocess.formatScores(retivalScores, retrivedItemIds)
+    retrievalScores = postprocess.formatScores(retrievalScores, retrievedItemIds)
 
-    items = postprocess.retriveItems(retrivedItemIds, retrivalMetadata)
+    items = postprocess.retrieveItems(retrievedItemIds, retrivalMetadata)
     
-    outputText = postprocess.formatOutput(items, retivalScores)
+    outputText = postprocess.formatOutput(items, retrievalScores)
 
-    crud.create_retrieval_results(db=db, query_id=query.id, itemIds=list(items["item_id"]), simScores=retivalScores)
+    crud.create_retrieval_results(db=db, query_id=query.id, itemIds=list(items["item_id"]), simScores=retrievalScores)
 
     return {"queryID": query.id, "results" : outputText}
 
 
 @app.post("/satisfaction")
-async def retrive(request: Request, db: Session = Depends(getDB)):
+async def submitSatisfaction(request: Request, db: Session = Depends(getDB)):
+    """
+        Record user satisfaction for a previous retrieval query.
+    """
     payload = await request.json()
     score = payload.get("score")
     queryID = payload.get("queryID")
