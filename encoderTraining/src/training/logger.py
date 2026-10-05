@@ -80,7 +80,7 @@ class logger:
 
     def logFullEpochStep(self, name, value):
         """
-            Store a metric that has already been calculated over the full evaluation set.
+            Store a metric that has already been calculated over the full dataset.
         """
         self.stepLog[name] = value
 
@@ -121,7 +121,7 @@ class logger:
 
             Used to decide when to save the best model checkpoint.
         """
-        checkMetric = list(self.fullLog.keys())[1] ## Has to be the second metric in log (first evaluator)
+        checkMetric = list(self.fullLog.keys())[1] ## Has to be the second metric in log (first evaluator value) first value is for loss
 
         if self.getLast(checkMetric) > self.currentBest:
             self.currentBest = self.getLast(checkMetric)

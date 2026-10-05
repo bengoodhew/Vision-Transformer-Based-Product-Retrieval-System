@@ -14,7 +14,6 @@ def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFil
     mappingFolder = root / "datasets/mappingsData"
     mappingFolder.mkdir(exist_ok=True)
 
-    masksFile = root/ "datasets/derivatives/masks"
 
     if load:
         with open(mappingFolder / imageToLabelFile, "r") as fp:
@@ -24,7 +23,6 @@ def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFil
         with open(mappingFolder / labelToItemFile, "r") as fp:
             labelToItemId = convertKeyToInt(json.load(fp))
         
-        # labelToImage["train"] = filterOutNoMasks(imageToLabel, labelToImage["train"], masksFile)
 
         return imageToLabel, labelToImage, labelToItemId
     
@@ -44,19 +42,6 @@ def getMappings(imageToLabelFile = None, labelToImageFile = None, labelToItemFil
 
     return imageToLabel, labelToImage, labelToItemId
 
-# def filterOutNoMasks(imageToLabel, labelToImage, masksPath):
-#     images = list(imageToLabel.keys())
-#     toRemove = []
-#     for label, imageIds in labelToImage.items():
-#         for id in imageIds:
-#             if (masksPath / changeExtenToPng(images[id])).is_file():
-#                 continue
-#             toRemove.append(label)
-
-#     for removalLabel in toRemove:
-#         labelToImage.pop(removalLabel, None)
-
-#     return labelToImage
 
 
 
@@ -121,7 +106,7 @@ def genImageToItem(root):
         mainIm = row["main_image_id"]
 
         # Prefer English listings where duplicate IDs exist
-        # Use name of item language tag as we care about language not country
+        # Use language tag as we care about language not country
         currentItemEnglish = (row["item_name"][0]["language_tag"][0:2] == "en") 
 
 
@@ -147,7 +132,7 @@ def genImageToItem(root):
 
         ###### Duplicate itemID filter ########
 
-        if itemID in itemIdToImage: ## some items share itemIDs but are in diffrent regions. We only override if english avaiable.
+        if itemID in itemIdToImage: ## Some items share itemIDs but are in different regions. We only override if english available.
             if not currentItemEnglish:
                 continue
 
@@ -170,7 +155,7 @@ def genImageToItem(root):
             imageToItem[imPath] = itemID
 
 
-            if itemID in itemIdToImage: ## Maybe redunadatt /// maybe the genItemToImageIdx is redundatnt -- either trhis should be set or just return this instead opf full gen later
+            if itemID in itemIdToImage:
                 itemIdToImage[itemID].append(imPath)
             else:
                 itemIdToImage[itemID] = [imPath]
@@ -178,7 +163,7 @@ def genImageToItem(root):
 
     
     # Final clean removing all items that were left with one image due to removing duplicates
-    for item, images in zip(itemIdToImage.keys(), itemIdToImage.values()):
+    for images in itemIdToImage.values():
         if len(images) <= 1:
             for im in images:
                 imageToItem.pop(im)

@@ -9,39 +9,14 @@ from torchvision.transforms import v2
 import torch
 
 
-## MIXED DATASET
-"""
-    We have:
-    - ABO
-        - imagePath to item label
-        - item label to imageIDX
-    - Prod 10k
-        - pil image to label
-        - item label to imageIDX
-    
-    what we need:
-    - sampler
-        - join the item->imageIDX to one large continuts one
-            -add 100,000 to itemLabel - can leave idx and handel in the dataset
-
-        - dataset can have a warpper dataset wiith abo and product 10k inside
-            - if label > 100,000 sample from product 10k else sample from abo
-            - NO DOESN'T WORK  -- sampler only returns idx
-
-
-    what we need:
-    - join dataset functgion that takes the max imageIDX from ABO and adds to all the prduct 10k images in itme->imageIDX
-    - do the same for the itemLabel in the prodcut 10k datset class
-    - have a joint class that has all in one go
-
-    what we need: -- THIS
-    - add 100,000 to only imageIDX in prod 10k item->image sampler retruns large idxs
-    - if idx>100,000 sample take 100,000 and sample from the product10k else just sapmple from the abo
-    - add 100,000 to the label to make sure diffrent when returning - can do at runtime no needd to chjange dataset
-"""
-
-
 class mixedDataset(Dataset):
+    """
+        Combines ABO and Product10K into a single dataset.
+
+        Product10K image indices are shifted so that they can be sampled alongside
+        ABO images, while its labels are also shifted to keep the two label spaces
+        separate.
+    """
     def __init__(self, aboDataset, product10kDataset, shiftFactor):
         super().__init__()
 
@@ -50,22 +25,23 @@ class mixedDataset(Dataset):
         self.shift = shiftFactor
 
     def __len__(self):
-        return (len(self.aboDataset), len(self.product10kDataset))
+        return len(self.aboDataset) + len(self.product10kDataset)
 
     def __getitem__(self, index):
-        if index > self.shift:
+        if index >= self.shift:
             image, label = self.product10kDataset[index - self.shift]
+
             return image, (label + self.shift) # shift labels to avoid conflict
 
         return self.aboDataset[index]
 
 class ImageDataset(Dataset):
     """
-        PyTorch dataset for loading ABO images.
+        PyTorch dataset for loading images from paths.
 
         Images are loaded from disk, resized, and augmented to match the pretrained ViT backbone.
     """
-    def __init__(self, imageToItem, datasetFile, augmetation, withMasks = False):
+    def __init__(self, imageToItem, datasetFile, augmentation, withMasks = False):
         super().__init__()
 
         root = Path(__file__).resolve().parents[2]
@@ -74,7 +50,7 @@ class ImageDataset(Dataset):
         self.images = list(imageToItem.keys())
         self.labels = list(imageToItem.values())
 
-        self.augmetation = augmetation
+        self.augmentation = augmentation
 
         self.hasMask = None
         if withMasks:
@@ -105,10 +81,12 @@ class ImageDataset(Dataset):
             if self.hasMask[imagePath]:
                 maskFullPath = self.maskFilePath / self.changeExtenToPng(imagePath)
                 mask = cv2.imread(maskFullPath, cv2.IMREAD_GRAYSCALE)
+
+                # Replace original background to new image to augment image domain
                 image = self.applyBackground(image, mask)
 
 
-        image = self.augmetation.apply(image)
+        image = self.augmentation.apply(image)
         
 
         label = self.labels[idx]
@@ -117,6 +95,15 @@ class ImageDataset(Dataset):
 
 
     def applyBackground(self, image, mask):
+        """
+            Replace the image background with a randomly selected scene.
+
+            The segmentation mask is softened around the product boundary to make
+            the transition between the original image and replacement background
+            less abrupt.
+
+            An offset is used so the product is positioned differently.
+        """
         maskSoft = cv2.GaussianBlur(mask, ksize=(15, 15), sigmaX=0)
 
         backgroundPath = random.choice(self.backgrounds)
@@ -199,6 +186,13 @@ class PKSampler(Sampler):
 
 
 class Augmenter:
+    """
+        Defines the image preprocessing pipeline for training and evaluation.
+
+        Training uses stochastic augmentations, while evaluation uses deterministic
+        resizing and cropping. Both pipelines finish with ImageNet normalisation
+        for the pretrained ViT backbone.
+    """
     def __init__(self, type = None):
         # ImageNet normalisation values used for pretrained ViT.
         self.mean = torch.tensor([0.485, 0.456, 0.406]).view(3,1,1)
@@ -211,7 +205,6 @@ class Augmenter:
                 v2.RandomHorizontalFlip(p=0.5),
                 v2.AugMix(severity=3, alpha=1.0),
                 v2.ColorJitter(brightness = 0.4, contrast = 0.4, saturation = 0.4, hue = 0.1),
-                # v2.GaussianBlur(kernel_size = 5, sigma = (0.1, 1)),
                 v2.RandomErasing(p=0.3, scale=(0.02, 0.2)),
                 v2.ToDtype(torch.float32, scale=True),
                 v2.Normalize(mean=self.mean, std=self.std)])
@@ -233,15 +226,15 @@ class Augmenter:
 
 class porduct10kDataset(Dataset):
     """
-        PyTorch dataset for loading ABO images.
+        PyTorch dataset for loading product10k image objects as they aren't paths.
 
         Images are loaded from disk, resized, and augmented to match the pretrained ViT backbone.
     """
-    def __init__(self, imageToItem, augmetation):
+    def __init__(self, imageToItem, augmentation):
         super().__init__()
 
         self.imageToItem = imageToItem
-        self.augmetation = augmetation
+        self.augmentation = augmentation
 
     def __len__(self):
         return len(self.imageToItem)
@@ -255,7 +248,7 @@ class porduct10kDataset(Dataset):
         image = self.imageToItem[idx]["image"]
         label = self.imageToItem[idx]["sku_label_id"]
 
-        image = self.augmetation.apply(image)
+        image = self.augmentation.apply(image)
         
 
         

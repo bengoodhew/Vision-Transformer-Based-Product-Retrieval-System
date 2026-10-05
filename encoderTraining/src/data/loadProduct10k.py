@@ -2,6 +2,9 @@ from datasets import load_dataset
 
 
 def loadData():
+    """
+        Load Product10k dataset from Hugging face and create mapping used by the PyTorch dataset and sampler.
+    """
     data = load_dataset("nyris/products10k-traintest-v1")
 
     imageToItem = data.remove_columns(['img_file', 'sku'])
@@ -13,7 +16,7 @@ def loadData():
 
 def genItemlabelToImageIdx(imageToItem):
     """
-        Reverse the image -> item mapping into item -> image index mapping.
+        Reverse the image to item mapping into item to image index mapping.
     """
     itemIDToImIdx = {"train":{}, "test":{}}
     for option in ["train", "test"]:

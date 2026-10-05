@@ -2,7 +2,14 @@ from pathlib import Path
 
 import pandas as pd
 
+"""
+    Extracts the metadata required by the deployment from the ABO listings.
+"""
+
 def extractData(datasetPath, saveName):
+    """
+        Extracts the fields required by the deployment.
+    """
     keepColumns = ["item_id", "item_name", "product_type", "main_image_id", "other_image_id"]
 
 
@@ -25,7 +32,7 @@ def main():
     outputName = "metadata.json"
 
 
-    ## Change to download script once worked out license stuff
+    ## TODO: Change to download script once worked out license stuff
     root = Path(__file__).resolve().parents[3]
     datasetPath = root / "encoderTraining/datasets/abo-dataset/abo-listings/listings/metadata"
 

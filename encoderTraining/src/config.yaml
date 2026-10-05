@@ -12,7 +12,7 @@ valK : 2
 dataLoadWorkers : 8
 
 ## Model config
-loadModel : True
+loadModel : False
 withQueue : False
 queueSize : 2048
 
@@ -20,7 +20,7 @@ hiddenShape : 512
 embeddingDim : 256
 
 ## Experiment config
-experimentName : "35-datasetMix-useAll"
+experimentName : "36-datasetMix-useAll-NoPreTrain"
 
 valOnly : False
 

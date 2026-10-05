@@ -146,7 +146,7 @@ def main():
     validationSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"])
     validationLoader = DataLoader(validationDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
 
-    validationLoaders = [validationLoader, phoneValidationLoader]
+    validationLoaders = [validationLoader, phoneValidationLoader] # factor so it adds loaders use cofig to pick traing / validation data -- use tyo automate this
    
 
 

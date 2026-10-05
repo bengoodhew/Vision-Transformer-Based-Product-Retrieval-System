@@ -26,10 +26,8 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
                 optimizer.zero_grad()
                 with torch.autocast(device_type = device.type, dtype = torch.bfloat16, enabled = useAMP):
                     embeddings, momentumEmbedding, queueEmbeddings, queueLabels = mocoTrainer(x)
-                    # embeddings = mocoTrainer(x)
 
                 loss = criterion(embeddings, y, queueEmbeddings, queueLabels)
-                # loss = criterion(embeddings, y)
 
                 loss.backward()
                 optimizer.step()
