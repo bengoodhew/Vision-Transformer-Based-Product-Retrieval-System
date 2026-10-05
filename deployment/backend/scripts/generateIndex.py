@@ -18,7 +18,16 @@ import loadData
 import ImageDataset
 
 
+"""
+    Generates and stores embeddings for the ABO images used by the deployment.
+
+    Embeddings are generated with the deployment model and stored alongside their item IDs so they can be used for retrieval.
+"""
+
 def genIndexes(modelCheckpoint, modelConfig, training = True, name = "embeddedDataset"):
+    """
+        Generates embeddings for the dataset and stores them with their item IDs.
+    """
     ##Gpu accelerator
     if torch.accelerator.is_available():
         device = torch.device(torch.cuda.current_device())
@@ -32,9 +41,9 @@ def genIndexes(modelCheckpoint, modelConfig, training = True, name = "embeddedDa
 
     imageToLabel, labelToImage, labelToItemId = loadDataset(training) 
 
-    augmenter = ImageDataset.Augmenter(None)
-    dataset = ImageDataset.ImageDataset(imageToLabel, "datasets/abo-dataset/abo-images-small/images/small", augmenter)
-    sampler = ImageDataset.PKSampler(labelToImage, p = 16, k = 128) ## k never that big but makes sure we get all images
+    augmnetation = ImageDataset.Augmenter(None)
+    dataset = ImageDataset.ImageDataset(imageToLabel, datasetFile="datasets/abo-dataset/abo-images-small/images/small", augmetation=augmnetation, withMasks=False)
+    sampler = ImageDataset.PKSampler(labelToImage, p = 128, k = 128) ## k is intentionally large to make sure all images included
     loader = DataLoader(dataset, batch_sampler=sampler, shuffle=False)
 
     embeddings, labels = genEmbeddings(encoder, loader, device)
@@ -70,7 +79,7 @@ def loadModel(modelCheckpoint, modelConfig):
 
 
 
-def loadDataset(training):
+def loadDataset(training=True):
     random.seed(0)
     imageToLabel, labelToImage, labelToItemId = loadData.getMappings(imageToLabelFile = "imageToLabel.json", 
                                                         labelToImageFile = "labelToImageIdx.json",

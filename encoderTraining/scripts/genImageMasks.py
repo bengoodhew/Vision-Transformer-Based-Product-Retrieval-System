@@ -11,11 +11,21 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT / "src/data"))
 sys.path.append(str(ROOT / "sam2"))
+
 import loadData
 
 from sam2.build_sam import build_sam2
 from sam2.automatic_mask_generator import SAM2AutomaticMaskGenerator
+
+
+"""
+    Uses SAM2 to generate and store product masks for background augmentation.
+    likely bad masks are rejected, however not as masks are perfect.
+"""
+
+
 def scoreMask(m):
+    # Rejects masks that are unlikely to represent the product
     seg = m["segmentation"]
 
     border = np.concatenate([seg[0,:], seg[-1,:], seg[:, 0], seg[:, -1]])
@@ -33,6 +43,7 @@ def scoreMask(m):
     return score
 
 def invertCheck(m):
+    # Attempts to interpret when the mask is the background isntead of the product
     seg = m["segmentation"]
     border = np.concatenate([seg[0,:], seg[-1,:], seg[:, 0], seg[:, -1]])
     touchBoarder = border.mean()
@@ -40,7 +51,7 @@ def invertCheck(m):
         return True
     return False
 
-def genoarateMask(paths, saveFolder, device):
+def generateMask(paths, saveFolder, device):
     start = time.time()
     lastI = 0
     count = 0
@@ -89,10 +100,10 @@ def genoarateMask(paths, saveFolder, device):
         if count % 100 == 0 and count != 0:
             end = time.time()
             numLeft = (len(paths) - i)
-            iterval = end - start
+            interval  = end - start
             sampleInterval = i - lastI
             lastI = i
-            print(i, "currently kept:",count, "last",sampleInterval,"paths took:", iterval, "samples left:", numLeft, "est time left:", ((numLeft/sampleInterval) * iterval))
+            print(i, "currently kept:",count, "last",sampleInterval,"paths took:", interval , "samples left:", numLeft, "est time left:", ((numLeft/sampleInterval) * interval ))
             start = end
 
 
@@ -115,7 +126,6 @@ def main():
     metaDataFile = baseFolder / "metadata/images.csv"
 
     outputFolder = ROOT / "datasets/derivatives/masks"
-    # outputFolder = ROOT / "exampleImages"
     outputFolder.mkdir(parents=True, exist_ok=True)
 
 
@@ -127,8 +137,6 @@ def main():
     
     imagePaths = list(imageToLabel.keys())
 
-    # idx = len(imagePaths)
-    # choosenPaths = random.choices(imagePaths, k=sample)
     choosenPaths = imagePaths
 
     fullPaths = []
@@ -150,7 +158,7 @@ def main():
         print("Using CPU")
 
 
-    genoarateMask(fullPaths, outputFolder, device)
+    generateMask(fullPaths, outputFolder, device)
 
 if __name__ == "__main__":
     main()

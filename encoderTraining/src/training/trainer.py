@@ -26,10 +26,8 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
                 optimizer.zero_grad()
                 with torch.autocast(device_type = device.type, dtype = torch.bfloat16, enabled = useAMP):
                     embeddings, momentumEmbedding, queueEmbeddings, queueLabels = mocoTrainer(x)
-                    # embeddings = mocoTrainer(x)
 
                 loss = criterion(embeddings, y, queueEmbeddings, queueLabels)
-                # loss = criterion(embeddings, y)
 
                 loss.backward()
                 optimizer.step()
@@ -79,7 +77,7 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
             else:
                 log.save(mocoTrainer.state_dict())
                 print(f"epoch {epoch} with loss {log.getLast("trainLoss")} eval k=1: {(log.getLast('inDomain-top1k')):.6f}, k=5: {(log.getLast('inDomain-top5k')):.6f}, k=10: {(log.getLast('inDomain-top10k')):.6f} took {time.time()-start:.6f}")
-                # print(f"epoch {epoch} with eval k=1: {(log.getLast('phone-top1k')):.6f}, k=5: {(log.getLast('phone-top5k')):.6f}, k=10: {(log.getLast('phone-top10k')):.6f} took {time.time()-start:.6f}\n")
+                print(f"epoch {epoch} with eval k=1: {(log.getLast('phone-top1k')):.6f}, k=5: {(log.getLast('phone-top5k')):.6f}, k=10: {(log.getLast('phone-top10k')):.6f} took {time.time()-start:.6f}\n")
             
             start = time.time()
             

@@ -6,7 +6,7 @@ splits : [0.7, 0.2, 0.1]
 trainP : 64
 trainK : 2
 
-valP : 128
+valP : 50
 valK : 2
 
 dataLoadWorkers : 8
@@ -20,18 +20,18 @@ hiddenShape : 512
 embeddingDim : 256
 
 ## Experiment config
-experimentName : "34-lessAugLongRun"
+experimentName : "36-datasetMix-useAll-NoPreTrain"
 
 valOnly : False
 
-epochs : 2000
+epochs : 200
 learningRate : 0.00001
 weightDecay : 0.001
 
 temperature : 0.07
 momentum : 0.999
 
-topKs : [[1, 5, 10]]
+topKs : [[1, 5, 10],[1, 5, 10]]
 
 useLog : True
 

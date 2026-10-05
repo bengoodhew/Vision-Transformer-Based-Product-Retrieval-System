@@ -1,9 +1,13 @@
-
 import pandas as pd
 from pathlib import Path
 import ast
 
 from data.loadData import mapIdToLabel, genItemToImageIdx
+
+
+"""
+    Adapts the small differences of phone dataset into ABO dataset format ready for the PyTorch dataset classes.
+"""
 
 
 def getMappings():
@@ -17,13 +21,11 @@ def getMappings():
 
     return mapIdToLabel(imageToItem, itemToImage)
 
-    
-
 
 
 def loadRawData(root):
     """
-        Load raw ABO listing metadata and image path mappings.
+        Load raw phone dataset metadata and image path mappings.
     """
     datasetPath = root / "datasets/phone-dataset"
 
@@ -39,6 +41,9 @@ def loadRawData(root):
     return items, imageMaps
 
 def getImageToItem(items, imageMaps):
+    """
+        Build imageToItem and itemToImage mappings from metadata
+    """
     imageToItem = {}
     itemToImage = {}
 

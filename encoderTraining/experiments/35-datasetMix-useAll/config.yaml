@@ -1,0 +1,40 @@
+## Data config
+loadMaps : True ## if load save/split redundant
+saveMaps : False
+splits : [0.7, 0.2, 0.1]
+
+trainP : 64
+trainK : 2
+
+valP : 50
+valK : 2
+
+dataLoadWorkers : 8
+
+## Model config
+loadModel : True
+withQueue : False
+queueSize : 2048
+
+hiddenShape : 512
+embeddingDim : 256
+
+## Experiment config
+experimentName : "35-datasetMix-useAll"
+
+valOnly : False
+
+epochs : 200
+learningRate : 0.00001
+weightDecay : 0.001
+
+temperature : 0.07
+momentum : 0.999
+
+topKs : [[1, 5, 10],[1, 5, 10]]
+
+useLog : True
+
+useAMP : True
+
+seed : 0

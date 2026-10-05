@@ -12,6 +12,13 @@ from moCoQueue import moCoQueue
 
 import generateIndex
 
+"""
+    Converts a trained experiment folder into the files used by the deployment.
+
+    The best model checkpoint and configuration are extracted from the
+    experiment, converted into the deployment format, and used to generate the
+    retrieval index.
+"""
 
 def formatConfig(configFile, name):
     """
@@ -45,6 +52,7 @@ def pullModelCheckpoint(checkpointFile, encoderConfig, mocoConfig, name):
     loadCheckpoint = torch.load(checkpointFile)
     mocoTrainer.load_state_dict(loadCheckpoint)
 
+    # Only the undlerling model is extracted
     checkpoint = mocoTrainer.getDepolymentCheckpoint()
 
     extention = name + ".pt"
