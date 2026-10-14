@@ -30,7 +30,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://192.168.0.56:3000", "http://localhost:3000"],
+    allow_origins=["*","http://localhost:3001"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -64,18 +64,19 @@ async def retrieve(file: UploadFile, db: Session = Depends(getDB)):
     image = preprocess.imageToTensor(image)
 
     embedding = inference.genEmbedding(model, image, device)
-    retrievalScores, retrievedLabels = inference.retrieveTopK(embedding, embeddings, k = 5) ## TODO: Need to retrun k num of ids
+    retrievalScores, retrievedLabels = inference.retriveTopK(embedding, embeddings, k = 5) ## TODO: Need to retrun k num of ids
 
     retrievedItemIds = postprocess.convertLabelToItemId(retrievedLabels, itemIdMappings)
 
     retrievalScores = postprocess.formatScores(retrievalScores, retrievedItemIds)
 
-    items = postprocess.retrieveItems(retrievedItemIds, retrivalMetadata)
+    items = postprocess.retriveItems(retrievedItemIds, retrivalMetadata)
     
     outputText = postprocess.formatOutput(items, retrievalScores)
 
     crud.create_retrieval_results(db=db, query_id=query.id, itemIds=list(items["item_id"]), simScores=retrievalScores)
 
+    print("finished the search")
     return {"queryID": query.id, "results" : outputText}
 
 
