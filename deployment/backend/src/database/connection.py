@@ -1,15 +1,12 @@
-from pathlib import Path
 import os
-
-from dotenv import load_dotenv
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-# Load .env
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
-
 DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL environment variable is not set")
 
 engine = create_engine(
     DATABASE_URL,
@@ -26,7 +23,7 @@ SessionLocal = sessionmaker(
 
 def getDB():
     """
-        Create a database session for an API request and close it when the request is complete.
+    Create a database session for an API request and close it when the request is complete.
     """
     db = SessionLocal()
     try:

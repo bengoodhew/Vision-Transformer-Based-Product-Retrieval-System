@@ -1,4 +1,7 @@
 ## Data config
+trainingType: "all" # accepts abo  |  product10k  |  all
+validationType: "all" # accepts abo  |  product10k  |  phone  |  all
+
 loadMaps : True ## if load save/split redundant
 saveMaps : False
 splits : [0.7, 0.2, 0.1]
@@ -20,7 +23,7 @@ hiddenShape : 512
 embeddingDim : 256
 
 ## Experiment config
-experimentName : "36-datasetMix-useAll-NoPreTrain"
+experimentName : "FinalTraining"
 
 valOnly : False
 

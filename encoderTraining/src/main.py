@@ -95,58 +95,77 @@ def main():
     trainAugmentation = Augmenter("train")
     valAugmentation = Augmenter(None)
 
+    validationLoaders = []
+
+    names = {}
 
 
-    aboDataset = ImageDataset(imageToLabelABO, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation, withMasks=True)
+    if config["trainingType"].lower() == "abo" or config["trainingType"].lower() == "all":
+        aboDataset = ImageDataset(imageToLabelABO, "datasets/abo-dataset/abo-images-small/images/small", trainAugmentation, withMasks=True)
 
-    # trainSampler = PKSampler(labelToImageABO["train"], p = config["trainP"], k = config["trainK"])
-    # trainLoader = DataLoader(trainDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
+    if config["trainingType"].lower() == "abo":
+        trainSampler = PKSampler(labelToImageABO["train"], p = config["trainP"], k = config["trainK"])
+        trainLoader = DataLoader(aboDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
+
+
     
 
-    # validationDataset = ImageDataset(imageToLabelABO, "datasets/abo-dataset/abo-images-small/images/small", valAugmentation, withMasks=False)
-    # validationSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"])
-    # validationLoader = DataLoader(validationDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+    if config["validationType"].lower() == "abo" or config["validationType"].lower() == "all":
+        aboValDataset = ImageDataset(imageToLabelABO, "datasets/abo-dataset/abo-images-small/images/small", valAugmentation, withMasks=False)
+        aboValSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"])
+        aboValidationLoaders = [DataLoader(aboValDataset, batch_sampler=aboValSampler, num_workers=config["dataLoadWorkers"])]
+        validationLoaders.append(aboValidationLoaders)
+        names[len(names)] = "abo"
+        
 
-    # validationLoaders = [validationLoader]
-
-
-    imageToLabelPhone, labelToImagePhone, labelToItemIdPhone = loadPhoneData.getMappings()
-
-    phoneDataset = ImageDataset(imageToLabelPhone, "datasets/phone-dataset", valAugmentation)
+    if config["validationType"].lower() == "phone" or config["validationType"].lower() == "all":
+        imageToLabelPhone, labelToImagePhone, labelToItemIdPhone = loadPhoneData.getMappings()
+        phoneDataset = ImageDataset(imageToLabelPhone, "datasets/phone-dataset", valAugmentation)
     
-    validationSampler = PKSampler(labelToImagePhone, p = config["valP"], k = config["valK"])
-    phoneValidationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
-    # validationLoaders = [phoneValidationLoader]
+        validationSampler = PKSampler(labelToImagePhone, p = config["valP"], k = config["valK"])
+        phoneValidationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+        validationLoaders.append(phoneValidationLoader)
+        names[len(names)] = "phone"
 
 
-    imageToItemProd, itemToImageProd = loadProduct10k.loadData()
+    if config["trainingType"].lower() == "product10k" or config["trainingType"].lower() == "all":
+        imageToItemProd, itemToImageProd = loadProduct10k.loadData()
+        product10kDataset = porduct10kDataset(imageToItemProd["train"], trainAugmentation)
 
 
-    product10kDataset = porduct10kDataset(imageToItemProd["train"], trainAugmentation)
-    # testDataset = porduct10kDataset(imageToItem["test"], testAugmenter)
+    if config["trainingType"].lower() == "product10k":
+        trainSampler = PKSampler(imageToItemProd["train"], p = config["trainP"], k = config["trainK"])
+        trainLoader = DataLoader(product10kDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
 
-    # trainSampler = PKSampler(itemToImage["train"], p = config["trainP"], k = config["trainK"])
-    # testSampler = PKSampler(itemToImage["test"], p = config["valP"], k = config["valK"])
 
-    # trainLoader = DataLoader(trainDataset, batch_sampler=trainSampler, num_workers=config["dataLoadWorkers"])
-    # validationLoaders = [DataLoader(testDataset, batch_sampler=testSampler, num_workers=config["dataLoadWorkers"])]
 
-    shift = 1000000
-    a = np.max(list(labelToImageABO["train"].keys()))
-    mixedLabelToImage = adjustMappingForMix(labelToImageABO["train"], itemToImageProd["train"], shift)
-    b = np.max(list(mixedLabelToImage.keys()))
+    if config["validationType"].lower() == "product10k" or config["validationType"].lower() == "all":
+        prodValDataset = porduct10kDataset(imageToItemProd["test"], valAugmentation)
+        prodvalSampler = PKSampler(imageToItemProd["test"], p = config["valP"], k = config["valK"])
+        prodValidationLoaders = [DataLoader(prodValDataset, batch_sampler=prodvalSampler, num_workers=config["dataLoadWorkers"])]
+        validationLoaders.append(prodValidationLoaders)
+        names[len(names)] = "product10k"
 
-    mixedData = mixedDataset(aboDataset, product10kDataset, shift)
-    mixedSampler = PKSampler(mixedLabelToImage, config["trainP"], config["trainK"])
 
-    trainLoader = DataLoader(mixedData, batch_sampler=mixedSampler, num_workers=config["dataLoadWorkers"])
 
-    
-    validationDataset = ImageDataset(imageToLabelABO, "datasets/abo-dataset/abo-images-small/images/small", valAugmentation, withMasks=False)
-    validationSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"])
-    validationLoader = DataLoader(validationDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
 
-    validationLoaders = [validationLoader, phoneValidationLoader] # factor so it adds loaders use cofig to pick traing / validation data -- use tyo automate this
+    if config["trainingType"].lower() == "all":
+        shift = 1000000 # used so label space is seprate
+        a = np.max(list(labelToImageABO["train"].keys()))
+        mixedLabelToImage = adjustMappingForMix(labelToImageABO["train"], itemToImageProd["train"], shift)
+        b = np.max(list(mixedLabelToImage.keys()))
+
+        mixedData = mixedDataset(aboDataset, product10kDataset, shift)
+        mixedSampler = PKSampler(mixedLabelToImage, config["trainP"], config["trainK"])
+
+        trainLoader = DataLoader(mixedData, batch_sampler=mixedSampler, num_workers=config["dataLoadWorkers"])
+
+        
+        validationDataset = ImageDataset(imageToLabelABO, "datasets/abo-dataset/abo-images-small/images/small", valAugmentation, withMasks=False)
+        validationSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"])
+        validationLoader = DataLoader(validationDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
+
+        validationLoaders = [validationLoader, phoneValidationLoader] # factor so it adds loaders use cofig to pick traing / validation data -- use tyo automate this
    
 
 
@@ -167,7 +186,7 @@ def main():
     # -------------------------
     # Evaluation setup
     # -------------------------
-    names = {0:"inDomain", 1:"phone"}
+    
     # names = {0:"inDomain"}
     evaluators = []
     for i, evalMode in enumerate(config["topKs"]):

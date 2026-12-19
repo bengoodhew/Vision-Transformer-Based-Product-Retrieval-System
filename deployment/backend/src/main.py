@@ -30,7 +30,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*","http://localhost:3001"],
+    allow_origins=["*","http://localhost:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -64,7 +64,7 @@ async def retrieve(file: UploadFile, db: Session = Depends(getDB)):
     image = preprocess.imageToTensor(image)
 
     embedding = inference.genEmbedding(model, image, device)
-    retrievalScores, retrievedLabels = inference.retriveTopK(embedding, embeddings, k = 5) ## TODO: Need to retrun k num of ids
+    retrievalScores, retrievedLabels = inference.retriveTopK(embedding, embeddings, k = 5)
 
     retrievedItemIds = postprocess.convertLabelToItemId(retrievedLabels, itemIdMappings)
 

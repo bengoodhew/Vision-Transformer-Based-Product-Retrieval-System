@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8005"
+const API_URL = "http://127.0.0.1:8000"
 
 const input = document.getElementById("imageInput");
 const preview = document.getElementById("preview");
