@@ -153,7 +153,7 @@ class PKSampler(Sampler):
 
         The sampler controls the test/train split and the dataset contains the full dataset.
     """
-    def __init__(self, indexMappings, p, k):
+    def __init__(self, indexMappings, p, k, dropLast=True):
         super().__init__()
 
         self.indexMappings = indexMappings
@@ -162,6 +162,9 @@ class PKSampler(Sampler):
 
 
         self.numBatches = len(self.indexMappings) // self.p
+
+        if not dropLast and len(self.indexMappings) % self.p != 0:
+            self.numBatches += 1
 
     def __iter__(self):
         classes = list(self.indexMappings.keys())
@@ -182,7 +185,7 @@ class PKSampler(Sampler):
             yield batch
 
     def __len__(self):
-        return self.numBatches * self.p
+        return self.numBatches
 
 
 class Augmenter:

@@ -17,6 +17,7 @@ sam2/
 # Temporary experiment configs
 TempTest/
 tempTest/
+temp/
 
 # environments
 env/
@@ -36,8 +37,3 @@ __pycache__/
 Thumbs.db
 
 
-
-
-README copy.md
-Dockerfile
-*.yml

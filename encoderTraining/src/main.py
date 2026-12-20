@@ -112,7 +112,7 @@ def main():
 
     if config["validationType"].lower() == "abo" or config["validationType"].lower() == "all":
         aboValDataset = ImageDataset(imageToLabelABO, "datasets/abo-dataset/abo-images-small/images/small", valAugmentation, withMasks=False)
-        aboValSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"])
+        aboValSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"], dropLast=False)
         aboValidationLoaders = [DataLoader(aboValDataset, batch_sampler=aboValSampler, num_workers=config["dataLoadWorkers"])]
         validationLoaders.append(aboValidationLoaders)
         names[len(names)] = "abo"
@@ -122,7 +122,7 @@ def main():
         imageToLabelPhone, labelToImagePhone, labelToItemIdPhone = loadPhoneData.getMappings()
         phoneDataset = ImageDataset(imageToLabelPhone, "datasets/phone-dataset", valAugmentation)
     
-        validationSampler = PKSampler(labelToImagePhone, p = config["valP"], k = config["valK"])
+        validationSampler = PKSampler(labelToImagePhone, p = config["valP"], k = config["valK"], dropLast=False)
         phoneValidationLoader = DataLoader(phoneDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
         validationLoaders.append(phoneValidationLoader)
         names[len(names)] = "phone"
@@ -141,7 +141,7 @@ def main():
 
     if config["validationType"].lower() == "product10k" or config["validationType"].lower() == "all":
         prodValDataset = porduct10kDataset(imageToItemProd["test"], valAugmentation)
-        prodvalSampler = PKSampler(imageToItemProd["test"], p = config["valP"], k = config["valK"])
+        prodvalSampler = PKSampler(imageToItemProd["test"], p = config["valP"], k = config["valK"], dropLast=False)
         prodValidationLoaders = [DataLoader(prodValDataset, batch_sampler=prodvalSampler, num_workers=config["dataLoadWorkers"])]
         validationLoaders.append(prodValidationLoaders)
         names[len(names)] = "product10k"
@@ -162,7 +162,7 @@ def main():
 
         
         validationDataset = ImageDataset(imageToLabelABO, "datasets/abo-dataset/abo-images-small/images/small", valAugmentation, withMasks=False)
-        validationSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"])
+        validationSampler = PKSampler(labelToImageABO["validation"], p = config["valP"], k = config["valK"], dropLast=False)
         validationLoader = DataLoader(validationDataset, batch_sampler=validationSampler, num_workers=config["dataLoadWorkers"])
 
         validationLoaders = [validationLoader, phoneValidationLoader] # factor so it adds loaders use cofig to pick traing / validation data -- use tyo automate this
@@ -187,7 +187,7 @@ def main():
     # Evaluation setup
     # -------------------------
     
-    # names = {0:"inDomain"}
+    names = {0:"inDomain",1:"phone"}
     evaluators = []
     for i, evalMode in enumerate(config["topKs"]):
         thisModes = []

@@ -41,9 +41,9 @@ def genIndexes(modelCheckpoint, modelConfig, training = True, name = "embeddedDa
 
     imageToLabel, labelToImage, labelToItemId = loadDataset(training) 
 
-    augmnetation = ImageDataset.Augmenter(None)
-    dataset = ImageDataset.ImageDataset(imageToLabel, datasetFile="datasets/abo-dataset/abo-images-small/images/small", augmetation=augmnetation, withMasks=False)
-    sampler = ImageDataset.PKSampler(labelToImage, p = 128, k = 128) ## k is intentionally large to make sure all images included
+    augmentation = ImageDataset.Augmenter(None)
+    dataset = ImageDataset.ImageDataset(imageToLabel, datasetFile="datasets/abo-dataset/abo-images-small/images/small", augmentation=augmentation, withMasks=False)
+    sampler = ImageDataset.PKSampler(labelToImage, p = 128, k = 128, dropLast=False) ## k is intentionally large to make sure all images included
     loader = DataLoader(dataset, batch_sampler=sampler, shuffle=False)
 
     embeddings, labels = genEmbeddings(encoder, loader, device)
@@ -98,6 +98,7 @@ def genEmbeddings(model, loader, device):
     fullEmbeddings = []
     fullLabels = []
 
+    model.eval()
     for x, y in loader:
         image = x.to(device)
         label = y.to(device)

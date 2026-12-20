@@ -18,11 +18,11 @@ def extractData(datasetPath, saveName):
     outputPath.mkdir(parents=True, exist_ok=True)
     savePath = outputPath / saveName
 
-    # listings = pd.concat([pd.read_json(file, lines=True) for file in datasetPath.glob("*.json")], ignore_index=True)
-    listings = pd.read_json( datasetPath / "listings_0.json", lines=True)
+    listings = pd.concat([pd.read_json(file, lines=True) for file in datasetPath.glob("*.json")], ignore_index=True)
     listings = listings[keepColumns]
 
-    # listings = filter(listings)
+    listings = filter(listings)
+    print("filter run")
 
     listings.to_json(savePath)
 
@@ -43,7 +43,6 @@ def main():
     outputName = "metadata.json"
 
 
-    ## TODO: Change to download script once worked out license stuff
     root = Path(__file__).resolve().parents[3]
     datasetPath = root / "encoderTraining/datasets/abo-dataset/abo-listings/listings/metadata"
 

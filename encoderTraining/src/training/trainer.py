@@ -73,7 +73,8 @@ def trainer(mocoTrainer, optimizer, criterion, evaluators, trainLoader, validati
             
             if valOnly:
                 print(f"epoch {epoch} with eval k=1: {(log.getLast('inDomain-top1k')):.6f}, k=5: {(log.getLast('inDomain-top5k')):.6f}, k=10: {(log.getLast('inDomain-top10k')):.6f} took {time.time()-start:.6f}")
-
+                print(f"epoch {epoch} with eval k=1: {(log.getLast('phone-top1k')):.6f}, k=5: {(log.getLast('phone-top5k')):.6f}, k=10: {(log.getLast('phone-top10k')):.6f} took {time.time()-start:.6f}\n")
+                            
             else:
                 log.save(mocoTrainer.state_dict())
                 print(f"epoch {epoch} with loss {log.getLast("trainLoss")} eval k=1: {(log.getLast('inDomain-top1k')):.6f}, k=5: {(log.getLast('inDomain-top5k')):.6f}, k=10: {(log.getLast('inDomain-top10k')):.6f} took {time.time()-start:.6f}")

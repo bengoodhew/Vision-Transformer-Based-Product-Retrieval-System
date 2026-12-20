@@ -20,7 +20,7 @@ hiddenShape : 512
 embeddingDim : 256
 
 ## Experiment config
-experimentName : "tempTest"
+experimentName : "35-datasetMix-useAll"
 
 valOnly : False
 

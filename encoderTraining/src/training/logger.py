@@ -177,13 +177,16 @@ class logger:
                 self.currentBest = val
 
     
-    def load(self):
+    def load(self, best=False):
         with open(self.metricsFile, "r") as fp:
             self.fullLog = json.load(fp)
 
         self.reFindBest()
-        
-        checkpoint = torch.load(self.modelFile)
+
+        if best:
+            checkpoint = torch.load(self.bestModelFile)
+        else:
+            checkpoint = torch.load(self.modelFile)
 
         return checkpoint
         

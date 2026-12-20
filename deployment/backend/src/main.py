@@ -64,13 +64,24 @@ async def retrieve(file: UploadFile, db: Session = Depends(getDB)):
     image = preprocess.imageToTensor(image)
 
     embedding = inference.genEmbedding(model, image, device)
-    retrievalScores, retrievedLabels = inference.retriveTopK(embedding, embeddings, k = 5)
 
-    retrievedItemIds = postprocess.convertLabelToItemId(retrievedLabels, itemIdMappings)
 
-    retrievalScores = postprocess.formatScores(retrievalScores, retrievedItemIds)
+    k = 5
+    searchSize = min(20, len(itemIdMappings))
+    while True:
+        retrievalScores, retrievedLabels = inference.retriveTopK(embedding, embeddings, k=searchSize)
+        retrievedItemIds = postprocess.convertLabelToItemId(retrievedLabels, itemIdMappings)
+        items, retrievalScores = postprocess.retriveItems(retrievedItemIds, retrievalScores, retrivalMetadata)
 
-    items = postprocess.retriveItems(retrievedItemIds, retrivalMetadata)
+        if len(items) >= k or searchSize >= len(itemIdMappings):
+            break
+
+        searchSize = min(searchSize * 2, len(itemIdMappings))
+
+
+    items = items.head(k)
+    retrievalScores = retrievalScores[:k]
+
     
     outputText = postprocess.formatOutput(items, retrievalScores)
 

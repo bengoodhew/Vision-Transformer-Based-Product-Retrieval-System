@@ -7,56 +7,53 @@ def convertLabelToItemId(labels, itemIdMappings):
     return [itemIdMappings[key] for key in labels]
 
 
-def formatScores(retivalScores, itemIds):
-    """
-        Remove scores for duplicate catalogue items while preserving retrieval order.
-    """
-    seen = set()
-    updatedScores = []
-    for item, score in zip(itemIds, retivalScores):
-        if item in seen:
-            continue
-
-        seen.add(item)
-        updatedScores.append(score)
-
-    return updatedScores
 
 
-def retriveItems(itemIds, dataset):
+def retriveItems(itemIds, scores, dataset):
     """
         Retrieve the catalogue metadata for the selected item IDs.
     """
-    fullItems = dataset[dataset['item_id'].isin(itemIds)]
 
-    # Filter out repeats
-    keepIDX = []
-    seen = set()
-    for i, itemID in enumerate(fullItems["item_id"]):
-        if itemID in seen:
-            continue
+    rankedItems = pd.DataFrame({
+        "item_id": itemIds,
+        "similarity": scores})
 
-        seen.add(itemID)
-        keepIDX.append(i)
+    # Keep the highest scoring image for each product
+    rankedItems = rankedItems.drop_duplicates("item_id", keep="first")
 
-    return fullItems.iloc[keepIDX]
+    # Retrieve metadata while maintaining retrieval order
+    items = rankedItems.merge(dataset.drop_duplicates("item_id"), on="item_id", how="inner", sort=False)
+
+    retrievalScores = items.pop("similarity").tolist()
+
+    return items, retrievalScores
 
 
 
 # 'item_id', 'item_name', 'product_type', 'main_image_id', 'other_image_id'
-def formatOutput(items, retivalScores):
+def formatOutput(items, retrievalScores):
     """
         Format the retrieved products and similarity scores into the response returned by the API.
     """
     numItems = len(items)
 
     names = items["item_name"]
-    types = items["product_type"]
+    types = items["product_type"].apply(lambda x: x[0]["value"])
 
-    output = (f"We think the item is a {types.iloc[0][0]['value']}\n"
-              f"We found top {numItems} similar items:\n")
+    categoryScores = pd.DataFrame({"category": types.tolist(), "similarity": retrievalScores}).groupby("category")["similarity"].sum()
+    categoryCounts = types.value_counts()
+    categoryScores = categoryScores[categoryCounts >= 2]
+
+    output = ""
+
+    if retrievalScores[0] > 0.7:
+        output = f"We think the item is a {types.iloc[0]}\n"
+    elif not categoryScores.empty:
+        output = f"We think the item is a {categoryScores.idxmax()}\n"
+
+    output += f"We found top {numItems} similar items:\n"
 
     for i in range(numItems):
-        output += f"- {names.iloc[i][0]['value']} ({retivalScores[i]*100:.2f}% match)\n"
+        output += f"- {names.iloc[i][0]['value']} ({retrievalScores[i]*100:.2f}% match)\n"
 
     return output

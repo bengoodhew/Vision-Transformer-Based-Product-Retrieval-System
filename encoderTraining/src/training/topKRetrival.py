@@ -57,15 +57,15 @@ class TopKRetrieval():
         """
         embeddingNorm = torch.nn.functional.normalize(self.embeddings, dim=-1)
 
-        topIdxs = torch.tensor([], device=self.device, dtype=torch.int32) # Accumulator for all embedding batches.
-
+        topIdxs = torch.empty((0, self.k), device=self.device, dtype=torch.long)
+        
         for i in range(0, embeddingNorm.size(0), self.batchSize):
             embeddingBatch = embeddingNorm[i : i+self.batchSize]
+
             simMatrix = torch.matmul(embeddingBatch, embeddingNorm.T)
-
-
-            _, batchIdxs = torch.topk(simMatrix, k = self.k + 1, dim=-1) ## + 1 to remove self similar.
-            batchIdxs = batchIdxs[:, 1:] # Remove the self similar from retrieval results.
+            simMatrix[:, i:i + embeddingBatch.size(0)].fill_diagonal_(float("-inf")) # Remove the self similar from retrieval results.
+            
+            _, batchIdxs = torch.topk(simMatrix, k = self.k, dim=-1)
 
             topIdxs = torch.cat((topIdxs, batchIdxs))
         

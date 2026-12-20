@@ -15,7 +15,7 @@ valK : 2
 dataLoadWorkers : 8
 
 ## Model config
-loadModel : False
+loadModel : True
 withQueue : False
 queueSize : 2048
 
@@ -23,9 +23,9 @@ hiddenShape : 512
 embeddingDim : 256
 
 ## Experiment config
-experimentName : "FinalTraining"
+experimentName : "35-datasetMix-useAll"
 
-valOnly : False
+valOnly : True
 
 epochs : 200
 learningRate : 0.00001
