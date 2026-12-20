@@ -392,6 +392,36 @@ The database stores the following information for each search.
 
 This allows individual searches to be reviewed alongside the results presented to the user.
 
+### Database Schema
+
+The entity relationship diagram shows how the application links each search to its results and optional feedback.
+
+```mermaid
+erDiagram
+    queries ||--o{ retrieval_results : returns
+    queries ||--o| feedback : receives
+
+    queries {
+        integer id PK
+        timestamp timestamp
+        varchar image_path
+    }
+    retrieval_results {
+        integer id PK
+        integer query_id FK
+        integer rank
+        varchar product_id
+        float similarity
+    }
+    feedback {
+        integer id PK
+        integer query_id FK
+        integer rating
+    }
+```
+
+[Inspect the database using Adminer](#database-access-with-adminer).
+
 ---
 
 ## Frontend
@@ -427,6 +457,59 @@ The initial build takes approximately 10 minutes on the development machine due 
 ### 3. Open the Application
 
 Once the backend logs show `Application startup complete`, open [http://localhost:3000](http://localhost:3000) and upload a product photograph.
+
+### Database Access with Adminer
+
+Docker Compose also starts Adminer at [http://localhost:3001](http://localhost:3001). To inspect a search, upload a photograph through the frontend, submit a star rating and log in to Adminer using the local demo settings below.
+
+| Field | Value |
+|---|---|
+| System | PostgreSQL |
+| Server | `db` |
+| Username | `productuser` |
+| Password | `productid_demo_password` |
+| Database | `productdb` |
+
+If `POSTGRES_PASSWORD` was set during database initialisation, use that password instead. Adminer is bound to localhost. The demo account can modify data, but the examples below only read it.
+
+Select **SQL command** in Adminer and run each query separately.
+
+#### Inspect the Latest Search
+
+The following query returns the uploaded image path, ranked products, similarity scores and star rating for the most recent search. The `LEFT JOIN` retains the results when no rating has been submitted.
+
+```sql
+SELECT q.id AS query_id, q.timestamp, q.image_path,
+       r.rank, r.product_id, r.similarity, f.rating
+FROM queries AS q
+JOIN retrieval_results AS r ON r.query_id = q.id
+LEFT JOIN feedback AS f ON f.query_id = q.id
+WHERE q.id = (
+    SELECT id FROM queries
+    ORDER BY timestamp DESC, id DESC
+    LIMIT 1
+)
+ORDER BY r.rank;
+```
+
+#### Compare Similarity Scores by Rank
+
+```sql
+SELECT rank, AVG(similarity) AS average_similarity
+FROM retrieval_results
+GROUP BY rank
+ORDER BY rank;
+```
+
+#### Count Ratings by Star Value
+
+```sql
+SELECT rating, COUNT(*) AS total_ratings
+FROM feedback
+WHERE rating IS NOT NULL
+GROUP BY rating
+ORDER BY rating;
+```
 
 Press `Ctrl+C` to stop the application. For subsequent runs, use `docker compose up` from the `deployment` directory. The downloaded files persist locally through Docker bind mounts. If a file is removed, the backend downloads it again on startup.
 
