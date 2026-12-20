@@ -421,7 +421,8 @@ cd Vision-Transformer-Based-Product-Retrieval-System/deployment
 docker compose up --build
 ```
 
-The first build includes PyTorch and CUDA. The backend downloads the [deployment assets](https://huggingface.co/bengoodhew/vit-product-retrieval) before loading the model and catalogue.
+
+The initial build takes approximately 10 minutes on the development machine due to the size of the PyTorch and CUDA dependencies. Build time will vary depending on hardware and internet connection. Subsequent launches reuse cached Docker images and locally stored deployment assets. The backend downloads the [deployment assets](https://huggingface.co/bengoodhew/vit-product-retrieval) before loading the model and catalogue.
 
 ### 3. Open the Application
 
