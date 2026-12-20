@@ -11,3 +11,4 @@ psycopg==3.3.8
 python-multipart==0.0.33
 timm==1.0.31
 opencv-python==5.1.0.95
+huggingface_hub==2.4.0
